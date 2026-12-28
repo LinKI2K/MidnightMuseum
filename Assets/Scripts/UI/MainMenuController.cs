@@ -31,6 +31,10 @@ namespace MidnightMuseum
         public TextMesh textSensitivity;
         public TextMesh textQuality;
 
+        [Header("Custom Cursor")]
+        public Texture2D cursorDefault;
+        public Texture2D cursorHover;
+
         [Header("Legacy UGUI (optional)")]
         public Button btnStart;
         public Button btnGallery;
@@ -57,6 +61,7 @@ namespace MidnightMuseum
         {
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
+            ApplyCursor(false);
             _lastMousePos = Input.mousePosition;
             _idleTime = 0f;
 
@@ -132,6 +137,13 @@ namespace MidnightMuseum
         {
             _paperHover = hover;
             if (hover) ResetCursorIdle();
+            ApplyCursor(hover);
+        }
+
+        private void ApplyCursor(bool hover)
+        {
+            Texture2D tex = hover && cursorHover != null ? cursorHover : cursorDefault;
+            if (tex != null) Cursor.SetCursor(tex, new Vector2(4f, 4f), CursorMode.Auto);
         }
 
         public void OnStartGame()
