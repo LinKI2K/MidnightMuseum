@@ -30,6 +30,7 @@ namespace MidnightMuseum
         private float _yaw;
         private float _pitch;
         private float _mouseSensitivity = 2f;
+        private float _ignoreLookTimer;
 
         public bool IsGrounded { get { return _cc != null && _cc.isGrounded; } }
         public bool IsRunning { get; private set; }
@@ -85,6 +86,13 @@ namespace MidnightMuseum
 
         private void UpdateLook()
         {
+            if (_ignoreLookTimer > 0f)
+            {
+                _ignoreLookTimer -= Time.deltaTime;
+                transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+                if (cameraTransform != null) cameraTransform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+                return;
+            }
             float sens = Mathf.Max(0.1f, _mouseSensitivity) * sensitivityScale;
             _yaw += Input.GetAxis("Mouse X") * sens;
             _pitch -= Input.GetAxis("Mouse Y") * sens;
@@ -116,10 +124,27 @@ namespace MidnightMuseum
             _cc.Move(move * Time.deltaTime);
         }
 
+        /// <summary>传送到指定位置与朝向（用于出生点生成/复位），同步内部 yaw 缓存避免下一帧覆盖朝向。</summary>
+        public void Teleport(Vector3 position, Quaternion rotation, float pitch = 0f)
+        {
+            float yaw = rotation.eulerAngles.y;
+            CharacterController cc = GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            if (cc != null) cc.enabled = true;
+            _yaw = yaw;
+            _pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+            _verticalVelocity = groundStickVelocity;
+            _ignoreLookTimer = 0.3f;
+            if (cameraTransform != null) cameraTransform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
         private void LockCursor()
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+            // 锁定光标时系统会产生一段回中鼠标位移，给短时间窗过滤避免开局/重锁时视角猛甩
+            _ignoreLookTimer = 0.35f;
         }
     }
 }
