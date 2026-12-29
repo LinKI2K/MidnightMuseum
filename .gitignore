@@ -52,3 +52,7 @@ crashlytics-build.properties
 
 # WorkBuddy local workspace memory
 .workbuddy/
+
+# WorkBuddy local tool data
+.workbuddy/
+*.miora

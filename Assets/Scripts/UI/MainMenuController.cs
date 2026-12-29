@@ -16,7 +16,6 @@ namespace MidnightMuseum
         private const float CursorHideDelay = 3f;
         private const string KeyVolume = "MM_Volume";
         private const string KeySensitivity = "MM_MouseSensitivity";
-        private const string KeyQuality = "MM_QualityLevel";
         private const string VenueScene = "Whitebox";
 
         [Header("Camera / 16:9")]
@@ -29,7 +28,6 @@ namespace MidnightMuseum
         public GameObject panelSettings;
         public TextMesh textVolume;
         public TextMesh textSensitivity;
-        public TextMesh textQuality;
 
         [Header("Custom Cursor")]
         public Texture2D cursorDefault;
@@ -43,7 +41,6 @@ namespace MidnightMuseum
         public Button btnSettingsClose;
         public Slider sliderVolume;
         public Slider sliderSensitivity;
-        public Dropdown dropdownQuality;
 
         private Vector3 _lastMousePos;
         private float _idleTime;
@@ -129,7 +126,6 @@ namespace MidnightMuseum
             if (btnSettingsClose != null) btnSettingsClose.onClick.AddListener(OnClosePanel);
             if (sliderVolume != null) sliderVolume.onValueChanged.AddListener(v => AdjustVolume(v - AudioListener.volume));
             if (sliderSensitivity != null) sliderSensitivity.onValueChanged.AddListener(SetSensitivityValue);
-            if (dropdownQuality != null) dropdownQuality.onValueChanged.AddListener(SetQuality);
             _settingsReady = true;
         }
 
@@ -224,27 +220,12 @@ namespace MidnightMuseum
             RefreshLabels();
         }
 
-        public void SetQuality(int index)
-        {
-            int max = Mathf.Max(0, QualitySettings.names.Length - 1);
-            index = Mathf.Clamp(index, 0, max);
-            QualitySettings.SetQualityLevel(index, true);
-            PlayerPrefs.SetInt(KeyQuality, index);
-            PlayerPrefs.Save();
-            RefreshLabels();
-            ResetCursorIdle();
-        }
-
         private void LoadSettings()
         {
             float volume = PlayerPrefs.HasKey(KeyVolume) ? PlayerPrefs.GetFloat(KeyVolume) : 1f;
             float sensitivity = PlayerPrefs.HasKey(KeySensitivity) ? PlayerPrefs.GetFloat(KeySensitivity) : 2f;
-            int quality = PlayerPrefs.HasKey(KeyQuality)
-                ? PlayerPrefs.GetInt(KeyQuality)
-                : QualitySettings.GetQualityLevel();
 
             AudioListener.volume = Mathf.Clamp01(volume);
-            QualitySettings.SetQualityLevel(Mathf.Clamp(quality, 0, Mathf.Max(0, QualitySettings.names.Length - 1)), true);
             PlayerPrefs.SetFloat(KeySensitivity, Mathf.Clamp(sensitivity, 0.5f, 5f));
             PlayerPrefs.Save();
 
@@ -252,7 +233,6 @@ namespace MidnightMuseum
             {
                 if (sliderVolume != null) sliderVolume.SetValueWithoutNotify(AudioListener.volume);
                 if (sliderSensitivity != null) sliderSensitivity.SetValueWithoutNotify(PlayerPrefs.GetFloat(KeySensitivity, 2f));
-                if (dropdownQuality != null) dropdownQuality.SetValueWithoutNotify(QualitySettings.GetQualityLevel());
             }
             RefreshLabels();
         }
@@ -263,12 +243,6 @@ namespace MidnightMuseum
                 textVolume.text = "音量  " + Mathf.RoundToInt(AudioListener.volume * 100f) + "%";
             if (textSensitivity != null)
                 textSensitivity.text = "鼠标灵敏度  " + PlayerPrefs.GetFloat(KeySensitivity, 2f).ToString("0.0");
-            if (textQuality != null)
-            {
-                int q = QualitySettings.GetQualityLevel();
-                string[] names = QualitySettings.names;
-                textQuality.text = "画质  " + (q >= 0 && q < names.Length ? names[q] : q.ToString());
-            }
         }
     }
 }

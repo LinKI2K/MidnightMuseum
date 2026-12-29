@@ -16,8 +16,9 @@ MonoBehaviour:
     debugReplacementPS: {fileID: 4800000, guid: cf852408f2e174538bcd9b7fda1c5ae7,
       type: 3}
     hdrDebugViewPS: {fileID: 4800000, guid: 573620ae32aec764abd4d728906d2587, type: 3}
-  m_RendererFeatures: []
-  m_RendererFeatureMap: 
+  m_RendererFeatures:
+  - {fileID: 2024143312894721070}
+  m_RendererFeatureMap: 2e7c92639e33171c
   m_UseNativeRenderPass: 0
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   xrSystemData: {fileID: 11400000, guid: 60e1133243b97e347b653163a8c01b64, type: 2}
@@ -61,3 +62,33 @@ MonoBehaviour:
   m_CopyDepthMode: 0
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 1
+--- !u!114 &2024143312894721070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6afda59225e38d74f9f37fba3870fa4a, type: 3}
+  m_Name: MM_PainterlyFeature
+  m_EditorClassIdentifier: 
+  m_Active: 1
+  settings:
+    material: {fileID: 2100000, guid: fc6880d716247924db3de576b3e9c1b0, type: 2}
+    kuwahara: 1
+    posterize: 1
+    outline: 1
+    useNormals: 1
+    evt: 550
+    lineThickness: 1.8
+    depthFalloff: 45
+    depthThreshold: 0.02
+    normalThreshold: 0.9
+    lineColor: {r: 0.165, g: 0.137, b: 0.125, a: 0.85}
+    kuwaharaRadius: 2
+    posterizeLevels: 8
+    posterizeAmount: 0.25
+    shadowTint: {r: 0.141, g: 0.196, b: 0.29, a: 1}
+    shadowTintAmount: 0.2

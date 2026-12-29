@@ -14,7 +14,7 @@ public static class DeskMenuBuilder
     private const string VenueScene = "Assets/Scenes/Whitebox.unity";
     private const string MatDir = "Assets/Materials/Menu";
     private const string VersionKey = "MM_DeskMenuVersion";
-    private const int BuildVersion = 8;
+    private const int BuildVersion = 9;
 
     private static bool _building;
 
@@ -54,13 +54,13 @@ public static class DeskMenuBuilder
 
             List<PaperButton> papers = BuildPaperButtons(mats);
             List<PaperButton> allButtons = new List<PaperButton>(papers);
-            TextMesh textVolume, textSensitivity, textQuality;
+            TextMesh textVolume, textSensitivity;
             GameObject gallery = BuildGalleryFolder(mats, allButtons);
             GameObject settings = BuildSettingsForm(mats, allButtons,
-                out textVolume, out textSensitivity, out textQuality);
+                out textVolume, out textSensitivity);
 
             MainMenuController ctrl = SetupController(cam, gallery, settings,
-                nameplate, textVolume, textSensitivity, textQuality, papers, allButtons);
+                nameplate, textVolume, textSensitivity, papers, allButtons);
 
             GameObject es = new GameObject("EventSystem");
             es.AddComponent<EventSystem>();
@@ -346,7 +346,7 @@ public static class DeskMenuBuilder
     // ---------------- 登记表（设置） ----------------
 
     private static GameObject BuildSettingsForm(Dictionary<string, Material> mats, List<PaperButton> allButtons,
-        out TextMesh textVolume, out TextMesh textSensitivity, out TextMesh textQuality)
+        out TextMesh textVolume, out TextMesh textSensitivity)
     {
         GameObject panel = new GameObject("Panel_Settings");
         panel.transform.position = new Vector3(0f, 1.14f, -0.18f);
@@ -378,20 +378,8 @@ public static class DeskMenuBuilder
             new Vector3(-0.44f, 0.01f, 0.018f), new Vector3(0.11f, 0.09f, 0.01f),
             mats["PaperAccent"], mats["Ink"].color, 34, 0.032f, PaperButton.PaperAction.SensitivityUp));
 
-        textQuality = AddTextMesh(panel.transform, "Value_Quality", "画质", 24, 0.016f, mats["Ink"].color,
-            new Vector3(0f, -0.14f, 0.015f), new Vector3(0f, 180f, 0f), TextAlignment.Center);
-        allButtons.Add(Add3DButton(panel.transform, "Btn_QualityLow", "低",
-            new Vector3(0.30f, -0.26f, 0.018f), new Vector3(0.22f, 0.09f, 0.01f),
-            mats["Paper"], mats["Ink"].color, 30, 0.028f, PaperButton.PaperAction.QualityLow));
-        allButtons.Add(Add3DButton(panel.transform, "Btn_QualityMedium", "中",
-            new Vector3(0f, -0.26f, 0.018f), new Vector3(0.22f, 0.09f, 0.01f),
-            mats["Paper"], mats["Ink"].color, 30, 0.028f, PaperButton.PaperAction.QualityMedium));
-        allButtons.Add(Add3DButton(panel.transform, "Btn_QualityHigh", "高",
-            new Vector3(-0.30f, -0.26f, 0.018f), new Vector3(0.22f, 0.09f, 0.01f),
-            mats["Paper"], mats["Ink"].color, 30, 0.028f, PaperButton.PaperAction.QualityHigh));
-
         allButtons.Add(Add3DButton(panel.transform, "Btn_Close", "合上",
-            new Vector3(0f, -0.34f, 0.018f), new Vector3(0.32f, 0.08f, 0.01f),
+            new Vector3(0f, -0.30f, 0.018f), new Vector3(0.32f, 0.08f, 0.01f),
             mats["RedSeal"], Color.white, 30, 0.028f, PaperButton.PaperAction.ClosePanel));
 
         panel.SetActive(false);
@@ -415,7 +403,7 @@ public static class DeskMenuBuilder
     // ---------------- 组装与保存 ----------------
 
     private static MainMenuController SetupController(Camera cam, GameObject gallery, GameObject settings,
-        GameObject nameplate, TextMesh textVolume, TextMesh textSensitivity, TextMesh textQuality,
+        GameObject nameplate, TextMesh textVolume, TextMesh textSensitivity,
         List<PaperButton> papers, List<PaperButton> allButtons)
     {
         GameObject go = new GameObject("Menu_Controller");
@@ -426,7 +414,6 @@ public static class DeskMenuBuilder
         ctrl.hideWhenPanelOpen = new GameObject[] { nameplate };
         ctrl.textVolume = textVolume;
         ctrl.textSensitivity = textSensitivity;
-        ctrl.textQuality = textQuality;
 
         GameObject[] mainPaperGOs = new GameObject[papers.Count];
         for (int i = 0; i < papers.Count; i++) mainPaperGOs[i] = papers[i].gameObject;
@@ -491,7 +478,7 @@ public static class DeskMenuBuilder
         go.transform.localRotation = Quaternion.Euler(localEuler);
 
         TextMesh tm = go.AddComponent<TextMesh>();
-        tm.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         tm.text = content;
         tm.fontSize = fontSize;
         tm.characterSize = charSize;

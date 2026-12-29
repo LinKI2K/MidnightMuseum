@@ -14,6 +14,8 @@ public static class MainMenuBuilder
     private const string MenuScene = "Assets/Scenes/MainMenu.unity";
     private const string VenueScene = "Assets/Scenes/Whitebox.unity";
     private const string VersionKey = "MM_MenuBuilderVersion";
+    // 注意：本构建器是旧版 UGUI 菜单，会覆盖 DeskMenuBuilder 的桌面菜单场景，
+    // 只能手动执行 Build()，BuildVersion 必须与 WhiteboxBuilder 的版本标记一致以禁止自动重建
     private const int BuildVersion = 4;
 
     private static bool _building;
@@ -67,7 +69,6 @@ public static class MainMenuBuilder
             ctrl.btnSettingsClose = FindChild<Button>(root, "Panel_Settings/Btn_Close");
             ctrl.sliderVolume = FindChild<Slider>(root, "Panel_Settings/Slider_Volume");
             ctrl.sliderSensitivity = FindChild<Slider>(root, "Panel_Settings/Slider_Sensitivity");
-            ctrl.dropdownQuality = FindChild<Dropdown>(root, "Panel_Settings/Dropdown_Quality");
 
             GameObject eventSystem = new GameObject("EventSystem");
             eventSystem.AddComponent<EventSystem>();
@@ -239,136 +240,10 @@ public static class MainMenuBuilder
             TextAnchor.MiddleCenter, true);
 
         CreateSliderRow(panel, "Volume", "音量", -190f);
-        CreateSliderRow(panel, "Sensitivity", "鼠标灵敏度", -300f);
-
-        AddText(panel, "Label_Quality", "画质", 30, new Color(0.93f, 0.93f, 0.94f, 1f),
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-230f, -405f), new Vector2(220f, 60f),
-            TextAnchor.MiddleLeft, false);
-
-        GameObject ddGo = new GameObject("Dropdown_Quality");
-        ddGo.transform.SetParent(panel, false);
-        RectTransform ddRect = ddGo.AddComponent<RectTransform>();
-        ddRect.anchorMin = new Vector2(0.5f, 1f);
-        ddRect.anchorMax = new Vector2(0.5f, 1f);
-        ddRect.pivot = new Vector2(0.5f, 0.5f);
-        ddRect.anchoredPosition = new Vector2(90f, -405f);
-        ddRect.sizeDelta = new Vector2(340f, 58f);
-        Image ddBg = ddGo.AddComponent<Image>();
-        ddBg.color = new Color(0.18f, 0.19f, 0.23f, 1f);
-        Dropdown dd = ddGo.AddComponent<Dropdown>();
-        dd.targetGraphic = ddBg;
-
-        GameObject caption = new GameObject("Caption");
-        caption.transform.SetParent(ddRect, false);
-        RectTransform capRect = caption.AddComponent<RectTransform>();
-        capRect.anchorMin = Vector2.zero;
-        capRect.anchorMax = Vector2.one;
-        capRect.offsetMin = new Vector2(16f, 2f);
-        capRect.offsetMax = new Vector2(-16f, -2f);
-        Text capText = caption.AddComponent<Text>();
-        capText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        capText.fontSize = 26;
-        capText.color = Color.white;
-        capText.alignment = TextAnchor.MiddleLeft;
-        dd.captionText = capText;
-
-        dd.template = CreateDropdownTemplate(ddRect);
-        dd.itemText = dd.template.GetComponentInChildren<Text>(true);
-
-        List<Dropdown.OptionData> options = new List<Dropdown.OptionData>();
-        foreach (string q in QualitySettings.names) options.Add(new Dropdown.OptionData(q));
-        dd.options = options;
-        dd.value = Mathf.Clamp(QualitySettings.GetQualityLevel(), 0, Mathf.Max(0, options.Count - 1));
+        CreateSliderRow(panel, "Sensitivity", "鼠标灵敏度", -320f);
 
         AddButton(panel, "Btn_Close", "返回", new Vector2(0f, -250f), new Vector2(220f, 60f),
             new Color(0.878f, 0.282f, 0.282f, 0.95f), Color.white, 28, true);
-    }
-
-    private static RectTransform CreateDropdownTemplate(RectTransform ddRect)
-    {
-        GameObject tpl = new GameObject("Template");
-        tpl.transform.SetParent(ddRect, false);
-        RectTransform tr = tpl.AddComponent<RectTransform>();
-        tr.anchorMin = new Vector2(0f, 0f);
-        tr.anchorMax = new Vector2(1f, 0f);
-        tr.pivot = new Vector2(0.5f, 1f);
-        tr.anchoredPosition = new Vector2(0f, -4f);
-        tr.sizeDelta = new Vector2(0f, 220f);
-        Image tplBg = tpl.AddComponent<Image>();
-        tplBg.color = new Color(0.12f, 0.13f, 0.17f, 1f);
-        ScrollRect scroll = tpl.AddComponent<ScrollRect>();
-        tpl.SetActive(false);
-
-        GameObject vp = new GameObject("Viewport");
-        vp.transform.SetParent(tpl.transform, false);
-        RectTransform vpr = vp.AddComponent<RectTransform>();
-        vpr.anchorMin = Vector2.zero;
-        vpr.anchorMax = Vector2.one;
-        vpr.offsetMin = Vector2.zero;
-        vpr.offsetMax = Vector2.zero;
-        Image vpImg = vp.AddComponent<Image>();
-        vpImg.color = new Color(0.12f, 0.13f, 0.17f, 1f);
-        vp.AddComponent<Mask>().showMaskGraphic = false;
-
-        GameObject content = new GameObject("Content");
-        content.transform.SetParent(vp.transform, false);
-        RectTransform cr = content.AddComponent<RectTransform>();
-        cr.anchorMin = new Vector2(0f, 1f);
-        cr.anchorMax = new Vector2(1f, 1f);
-        cr.pivot = new Vector2(0.5f, 1f);
-        cr.anchoredPosition = Vector2.zero;
-        cr.sizeDelta = new Vector2(0f, 0f);
-        VerticalLayoutGroup vlg = content.AddComponent<VerticalLayoutGroup>();
-        vlg.padding = new RectOffset(4, 4, 4, 4);
-        vlg.childForceExpandHeight = false;
-        vlg.childAlignment = TextAnchor.UpperLeft;
-        ContentSizeFitter csf = content.AddComponent<ContentSizeFitter>();
-        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        GameObject item = new GameObject("Item");
-        item.transform.SetParent(content.transform, false);
-        RectTransform ir = item.AddComponent<RectTransform>();
-        ir.anchorMin = new Vector2(0f, 1f);
-        ir.anchorMax = new Vector2(1f, 1f);
-        ir.pivot = new Vector2(0.5f, 0.5f);
-        ir.sizeDelta = new Vector2(0f, 44f);
-        Toggle toggle = item.AddComponent<Toggle>();
-        toggle.isOn = true;
-        Image itemBg = item.AddComponent<Image>();
-        itemBg.color = new Color(0.2f, 0.21f, 0.26f, 1f);
-        toggle.targetGraphic = itemBg;
-
-        GameObject check = new GameObject("Item Checkmark");
-        check.transform.SetParent(item.transform, false);
-        RectTransform chr = check.AddComponent<RectTransform>();
-        chr.anchorMin = new Vector2(0f, 0.5f);
-        chr.anchorMax = new Vector2(0f, 0.5f);
-        chr.pivot = new Vector2(0.5f, 0.5f);
-        chr.anchoredPosition = new Vector2(24f, 0f);
-        chr.sizeDelta = new Vector2(18f, 18f);
-        Image chImg = check.AddComponent<Image>();
-        chImg.color = new Color(1f, 0.878f, 0.541f, 1f);
-        toggle.graphic = chImg;
-
-        GameObject itemLabel = new GameObject("Item Label");
-        itemLabel.transform.SetParent(item.transform, false);
-        RectTransform ilr = itemLabel.AddComponent<RectTransform>();
-        ilr.anchorMin = new Vector2(0f, 0f);
-        ilr.anchorMax = new Vector2(1f, 1f);
-        ilr.offsetMin = new Vector2(44f, 2f);
-        ilr.offsetMax = new Vector2(-8f, -2f);
-        Text ilt = itemLabel.AddComponent<Text>();
-        ilt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        ilt.fontSize = 26;
-        ilt.color = Color.white;
-        ilt.alignment = TextAnchor.MiddleLeft;
-
-        scroll.content = cr;
-        scroll.viewport = vpr;
-        scroll.vertical = true;
-        scroll.horizontal = false;
-        scroll.movementType = ScrollRect.MovementType.Clamped;
-        return tr;
     }
 
     private static void CreateSliderRow(RectTransform panel, string suffix, string label, float y)
@@ -479,7 +354,7 @@ public static class MainMenuBuilder
         rt.sizeDelta = sizeDelta;
 
         Text txt = go.AddComponent<Text>();
-        txt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         txt.text = content;
         txt.fontSize = size;
         txt.color = color;

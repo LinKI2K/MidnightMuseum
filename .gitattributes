@@ -1,3 +1,4 @@
+# Large binary assets as plain binary (no LFS needed, repo < 100MB)
 # Default behavior for line endings
 * text=auto
 
@@ -17,19 +18,18 @@
 *.unity merge=unityyamlmerge
 *.prefab merge=unityyamlmerge
 
-# Large binary assets tracked via Git LFS
-*.fbx filter=lfs diff=lfs merge=lfs -text
-*.FBX filter=lfs diff=lfs merge=lfs -text
-*.obj filter=lfs diff=lfs merge=lfs -text
-*.blend filter=lfs diff=lfs merge=lfs -text
-*.psd filter=lfs diff=lfs merge=lfs -text
-*.tga filter=lfs diff=lfs merge=lfs -text
-*.tif filter=lfs diff=lfs merge=lfs -text
-*.tiff filter=lfs diff=lfs merge=lfs -text
-*.exr filter=lfs diff=lfs merge=lfs -text
-*.hdr filter=lfs diff=lfs merge=lfs -text
-*.wav filter=lfs diff=lfs merge=lfs -text
-*.mp3 filter=lfs diff=lfs merge=lfs -text
-*.ogg filter=lfs diff=lfs merge=lfs -text
-*.mp4 filter=lfs diff=lfs merge=lfs -text
-*.mov filter=lfs diff=lfs merge=lfs -text
+*.fbx -text
+*.FBX -text
+*.obj -text
+*.blend -text
+*.psd -text
+*.tga -text
+*.tif -text
+*.tiff -text
+*.exr -text
+*.hdr -text
+*.wav -text
+*.mp3 -text
+*.ogg -text
+*.mp4 -text
+*.mov -text

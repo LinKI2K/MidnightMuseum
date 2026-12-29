@@ -18,10 +18,7 @@ namespace MidnightMuseum
             VolumeUp,
             VolumeDown,
             SensitivityUp,
-            SensitivityDown,
-            QualityLow,
-            QualityMedium,
-            QualityHigh
+            SensitivityDown
         }
 
         public PaperAction action;
@@ -71,9 +68,6 @@ namespace MidnightMuseum
                 case PaperAction.VolumeDown: controller.AdjustVolume(-0.1f); break;
                 case PaperAction.SensitivityUp: controller.AdjustSensitivity(0.5f); break;
                 case PaperAction.SensitivityDown: controller.AdjustSensitivity(-0.5f); break;
-                case PaperAction.QualityLow: controller.SetQuality(0); break;
-                case PaperAction.QualityMedium: controller.SetQuality(Mathf.Min(1, QualitySettings.names.Length - 1)); break;
-                case PaperAction.QualityHigh: controller.SetQuality(Mathf.Max(0, QualitySettings.names.Length - 1)); break;
             }
         }
 
