@@ -9,24 +9,36 @@ namespace MidnightMuseum
     /// </summary>
     public class GameHud : MonoBehaviour
     {
+        [Header("旧版资源（仅供尚未拆分的覆盖层使用）")]
         public Font font;
         public Sprite panelSprite;
-        public Sprite[] exhibitIcons = new Sprite[6];
+
+        [Header("独立 HUD Prefab 实例（在 Inspector 调整各块 UI）")]
+        [SerializeField] private TimerCardView timerCard;
+        [SerializeField] private CollectCardView collectCard;
+        [SerializeField] private ControlsHintView controlsHint;
 
         private MuseumGameState _game;
         private PlayerInteraction _player;
-        private Text _timerText;
-        private Text _countText;
         private Text _promptText;
         private GameObject _promptPanel;
         private Text _toastText;
-        private Image[] _iconImages;
         private Canvas _canvas;
+
+        /// <summary>由 MuseumAssetSetup 装配独立 HUD Prefab 实例时绑定。</summary>
+        public void BindViews(TimerCardView timer, CollectCardView collect, ControlsHintView hint)
+        {
+            timerCard = timer;
+            collectCard = collect;
+            controlsHint = hint;
+        }
 
         private void Start()
         {
             _game = FindObjectOfType<MuseumGameState>();
             BuildHud();
+            if (timerCard == null || collectCard == null || controlsHint == null)
+                Debug.LogWarning("[GameHud] 存在未绑定的独立 HUD 实例，请检查 Assets/UI/HUD 下的 Prefab 是否已装配。");
         }
 
         private void Update()
@@ -34,26 +46,11 @@ namespace MidnightMuseum
             if (_game == null) _game = FindObjectOfType<MuseumGameState>();
             if (_player == null) _player = FindObjectOfType<PlayerInteraction>();
 
-            if (_timerText != null && _game != null)
-            {
-                int sec = Mathf.CeilToInt(Mathf.Max(0f, _game.TimeRemaining));
-                _timerText.text = string.Format("{0:00}:{1:00}", sec / 60, sec % 60);
-                _timerText.color = _game.TimeRemaining <= 30f ? new Color(0.88f, 0.28f, 0.28f) : new Color(0.17f, 0.17f, 0.17f);
-            }
+            if (timerCard != null && _game != null)
+                timerCard.SetTime(_game.TimeRemaining);
 
-            if (_countText != null && _game != null)
-                _countText.text = string.Format("已找回 {0} / {1}", _game.CollectedCount, _game.totalExhibits);
-
-            if (_iconImages != null)
-            {
-                ExhibitPickup[] pickups = FindObjectsOfType<ExhibitPickup>();
-                foreach (ExhibitPickup p in pickups)
-                {
-                    int idx = p.exhibitIndex - 1;
-                    if (idx >= 0 && idx < _iconImages.Length && _iconImages[idx] != null)
-                        _iconImages[idx].color = p.collected ? Color.white : new Color(0.55f, 0.55f, 0.55f, 0.38f);
-                }
-            }
+            if (collectCard != null && _game != null)
+                collectCard.SetProgress(_game.CollectedCount, _game.totalExhibits, FindObjectsOfType<ExhibitPickup>());
 
             string prompt = _player != null ? _player.CurrentPrompt : null;
             bool showPrompt = !string.IsNullOrEmpty(prompt);
@@ -72,62 +69,28 @@ namespace MidnightMuseum
             }
         }
 
+        /// <summary>
+        /// 仅创建尚未拆分为 Prefab 的覆盖层（准星 / 交互提示 / Toast）。
+        /// 倒计时牌、找回计数卡、操作提示条已拆为 Assets/UI/HUD 下的独立 Prefab 实例。
+        /// </summary>
         private void BuildHud()
         {
-            GameObject canvasGo = new GameObject("HUD_Canvas", typeof(RectTransform));
-            canvasGo.transform.SetParent(transform, false);
-            _canvas = canvasGo.AddComponent<Canvas>();
+            Transform canvasT = transform.Find("HUD_Canvas");
+            GameObject canvasGo = canvasT != null ? canvasT.gameObject : new GameObject("HUD_Canvas", typeof(RectTransform));
+            if (canvasT == null) canvasGo.transform.SetParent(transform, false);
+            _canvas = canvasGo.GetComponent<Canvas>();
+            if (_canvas == null) _canvas = canvasGo.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 10;
 
-            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
             Font uiFont = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-            // 1. 左上：闭馆倒计时牌
-            RectTransform timerCard = MakePanel(_canvas.transform, "TimerCard", panelSprite,
-                new Vector2(0f, 1f), new Vector2(36f, -32f), new Vector2(320f, 104f), new Vector2(0f, 1f));
-            RectTransform labelRt = MakeText(timerCard, "TimerLabel", "闭馆剩余", uiFont, 24, TextAnchor.MiddleLeft,
-                Vector2.zero, Vector2.zero, new Color(0.4f, 0.35f, 0.32f)).rectTransform;
-            labelRt.anchorMin = new Vector2(0f, 0f);
-            labelRt.anchorMax = new Vector2(0.42f, 1f);
-            labelRt.offsetMin = new Vector2(24f, 8f);
-            labelRt.offsetMax = Vector2.zero;
-            _timerText = MakeText(timerCard, "TimerValue", "04:00", uiFont, 46, TextAnchor.MiddleRight,
-                Vector2.zero, Vector2.zero, new Color(0.17f, 0.17f, 0.17f));
-            _timerText.rectTransform.anchorMin = new Vector2(0.42f, 0f);
-            _timerText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _timerText.rectTransform.offsetMin = new Vector2(0f, 8f);
-            _timerText.rectTransform.offsetMax = new Vector2(-22f, -8f);
-
-            // 2. 右上：找回计数 + 6 枚展品图标
-            RectTransform countCard = MakePanel(_canvas.transform, "CollectCard", panelSprite,
-                new Vector2(1f, 1f), new Vector2(-36f, -32f), new Vector2(460f, 146f), new Vector2(1f, 1f));
-            _countText = MakeText(countCard, "CountLabel", "已找回 0 / 6", uiFont, 38, TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.zero, new Color(0.17f, 0.17f, 0.17f));
-            Stretch(_countText.rectTransform, 0, 74, 0, 0);
-
-            _iconImages = new Image[6];
-            for (int i = 0; i < 6; i++)
-            {
-                GameObject iconGo = new GameObject("Icon_" + (i + 1), typeof(RectTransform), typeof(Image));
-                iconGo.transform.SetParent(countCard, false);
-                Image img = iconGo.GetComponent<Image>();
-                img.sprite = exhibitIcons != null && i < exhibitIcons.Length ? exhibitIcons[i] : null;
-                img.preserveAspect = true;
-                img.color = new Color(0.55f, 0.55f, 0.55f, 0.38f);
-                img.raycastTarget = false;
-                RectTransform rt = img.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
-                rt.pivot = new Vector2(0.5f, 0f);
-                rt.sizeDelta = new Vector2(64f, 64f);
-                rt.anchoredPosition = new Vector2((i - 2.5f) * 70f, 10f);
-                _iconImages[i] = img;
-            }
 
             // 3. 屏幕中心准星
             GameObject crossBg = new GameObject("CrosshairBg", typeof(RectTransform), typeof(Image));
@@ -174,22 +137,6 @@ namespace MidnightMuseum
             _toastText.rectTransform.anchoredPosition = new Vector2(0f, 76f);
             _toastText.raycastTarget = false;
             toastGo.SetActive(false);
-
-            // 6. 左下：操作提示
-            Text hint = MakeText(_canvas.transform, "ControlsHint",
-                "WASD 移动  |  Shift 冲刺  |  空格 跳跃  |  对准展品按 E 找回  |  ESC 释放鼠标",
-                uiFont, 22, TextAnchor.LowerLeft, Vector2.zero, Vector2.zero, new Color(0.96f, 0.96f, 0.96f, 0.9f));
-            hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(0f, 0f);
-            hint.rectTransform.pivot = new Vector2(0f, 0f);
-            hint.rectTransform.sizeDelta = new Vector2(1100f, 40f);
-            hint.rectTransform.anchoredPosition = new Vector2(36f, 28f);
-            Outline hintOutline = hint.GetComponent<Outline>();
-            if (hintOutline != null)
-            {
-                hintOutline.effectColor = new Color(0.12f, 0.12f, 0.12f, 0.9f);
-                hintOutline.effectDistance = new Vector2(1.5f, -1.5f);
-            }
-            hint.color = new Color(1f, 1f, 1f, 0.95f);
         }
 
         private static RectTransform MakePanel(Transform parent, string name, Sprite sprite,

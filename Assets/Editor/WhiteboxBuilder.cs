@@ -22,7 +22,7 @@ public static class WhiteboxBuilder
     private const string PrefabDir = "Assets/Prefabs/Whitebox";
     private const string MenuPath = "Tools/午夜跑路博物馆/生成场馆白盒v3.2";
     private const string VersionKey = "MM_WhiteboxVersion";
-    private const int BuildVersion = 27;
+    private const int BuildVersion = 28;
 
     // 大钟修正：整体上移避开二层回廊（栏杆顶 y=6.10），刻度收进表盘内（表盘半径 1.075）
     private const float ClockCenterY = 8.55f;
@@ -46,8 +46,9 @@ public static class WhiteboxBuilder
 
     static WhiteboxBuilder()
     {
-        // 旧菜单构建器在未达标时会重建 MainMenu.unity 且使用新版已移除的 Arial.ttf 抛异常，这里同步其已完成版本标记
-        EditorPrefs.SetInt("MM_DeskMenuVersion", 8);
+        // 旧菜单构建器曾因 Arial.ttf 被移除而抛异常，这里同步版本标记避免误重建；
+        // MainMenuBuilder(UGUI 旧菜单) 恒为 4 禁止自动重建，DeskMenuBuilder(桌面菜单) 与本标记同步
+        EditorPrefs.SetInt("MM_DeskMenuVersion", 9);
         EditorPrefs.SetInt("MM_MenuBuilderVersion", 4);
         if (EditorPrefs.GetInt(VersionKey, 0) < BuildVersion)
         {
@@ -2737,7 +2738,8 @@ public static class WhiteboxBuilder
         int foreignScripts = 0;
         foreach (MonoBehaviour mb in mbs)
         {
-            if (mb == null || mb is Volume || mb is TMP_Text || mb is UnityEngine.Rendering.Universal.UniversalAdditionalCameraData) continue; // 允许 URP Volume、URP 相机附加数据与 TMP 3D 文字
+            if (mb == null || mb is Volume || mb is TMP_Text || mb is UnityEngine.Rendering.Universal.UniversalAdditionalCameraData ||
+                (mb.GetType().Namespace != null && mb.GetType().Namespace.StartsWith("UnityEngine.UI"))) continue; // 允许 URP Volume/相机数据、TMP 3D 文字与独立 HUD Prefab 的 Unity UI 组件
             if (mb.GetType().Namespace == null || !mb.GetType().Namespace.StartsWith("MidnightMuseum")) foreignScripts++;
         }
         int pickupCount = exhibits.GetComponentsInChildren<MidnightMuseum.ExhibitPickup>(true).Length;

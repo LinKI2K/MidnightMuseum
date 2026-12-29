@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace MidnightMuseum.EditorTools
 {
@@ -526,16 +527,42 @@ namespace MidnightMuseum.EditorTools
             GameHud hud = gs.AddComponent<GameHud>();
             hud.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/NotoSansSC-Medium.otf");
             hud.panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/StartScene/Papers/T_Paper_Note_White.png");
-            string[] iconPaths =
+
+            // HUD_Canvas：独立 Prefab 实例的父节点（Edit 模式可见，参数保存在 Prefab 上，不在此覆写）
+            GameObject canvasGo = new GameObject("HUD_Canvas", typeof(RectTransform));
+            canvasGo.transform.SetParent(gs.transform, false);
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            TimerCardView timerView = InstantiateHudView<TimerCardView>(canvasGo.transform,
+                "Assets/UI/HUD/P_HUD_TimerCard.prefab");
+            CollectCardView collectView = InstantiateHudView<CollectCardView>(canvasGo.transform,
+                "Assets/UI/HUD/P_HUD_CollectCard.prefab");
+            ControlsHintView hintView = InstantiateHudView<ControlsHintView>(canvasGo.transform,
+                "Assets/UI/HUD/P_HUD_ControlsHint.prefab");
+            hud.BindViews(timerView, collectView, hintView);
+        }
+
+        private static T InstantiateHudView<T>(Transform parent, string prefabPath) where T : Component
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
             {
-                "Assets/UI/StartScene/Icons/UI_Icon_Ex01_XianYu.png",
-                "Assets/UI/StartScene/Icons/UI_Icon_Ex02_Cactus.png",
-                "Assets/UI/StartScene/Icons/UI_Icon_Ex03_Router.png",
-                "Assets/UI/StartScene/Icons/UI_Icon_Ex04_Chicken.png",
-                "Assets/UI/StartScene/Icons/UI_Icon_Ex05_Nugget.png",
-                "Assets/UI/StartScene/Icons/UI_Icon_Ex06_NaiDan.png"
-            };
-            hud.exhibitIcons = iconPaths.Select(AssetDatabase.LoadAssetAtPath<Sprite>).ToArray();
+                Debug.LogWarning("[MuseumAssetSetup] 缺少 HUD Prefab: " + prefabPath + "（可运行 Tools/午夜跑路博物馆/生成HUD独立Prefab）");
+                return null;
+            }
+            GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = prefab.name.Replace("P_HUD_", "");
+            SetStaticRecursive(go, false);
+            T view = go.GetComponent<T>();
+            if (view == null) Debug.LogWarning("[MuseumAssetSetup] HUD Prefab 缺少组件 " + typeof(T).Name + ": " + prefabPath);
+            return view;
         }
 
         private static Transform FindDeep(Transform parent, string name)
