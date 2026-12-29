@@ -22,7 +22,7 @@ public static class WhiteboxBuilder
     private const string PrefabDir = "Assets/Prefabs/Whitebox";
     private const string MenuPath = "Tools/午夜跑路博物馆/生成场馆白盒v3.2";
     private const string VersionKey = "MM_WhiteboxVersion";
-    private const int BuildVersion = 18;
+    private const int BuildVersion = 27;
 
     // 大钟修正：整体上移避开二层回廊（栏杆顶 y=6.10），刻度收进表盘内（表盘半径 1.075）
     private const float ClockCenterY = 8.55f;
@@ -296,6 +296,7 @@ public static class WhiteboxBuilder
         CreateNightMat("M_Lamp_Warm", "#FFD08A", 0f, 0.10f, 2.0f);
         CreateNightMat("M_Emerg_Green", "#4FE0A0", 0f, 0.10f, 1.5f);
         CreateNightMat("M_Alarm_Red", "#D64541", 0f, 0.10f, 1.2f);
+        CreateNightMat("M_Hazard_Yellow", "#E8B33A", 0f, 0.25f, 0f);
         CreateNightMat("M_Screen_Green", "#28E286", 0f, 0.10f, 1.5f);
         CreateNightMat("M_Tube_Cool", "#DCE6F2", 0f, 0.10f, 1.3f);
         // §3.11 端景大钟暖白自发光钟面（常亮，不受断电灯泡 MPB 影响）
@@ -363,11 +364,23 @@ public static class WhiteboxBuilder
             SavePrefab(r, "P_Whitebox_Pedestal");
         }
 
-        // 2. 电闸箱（§3.10 工业墨绿铁箱 + 警示红把手）
+        // 2. 电闸箱（§3.10 工业墨绿铁箱 + 警示红把手 + §4.7 黄黑警示条 + 供电指示灯）
         {
             GameObject r = Empty(null, "P_Whitebox_BreakerBox", Vector3.zero);
             Cube(r.transform, "Box", Vector3.zero, new Vector3(0.5f, 0.85f, 0.25f), M("M_Iron_Green"), true);
             Cube(r.transform, "SwitchHandle", new Vector3(0, 0.12f, 0.16f), new Vector3(0.12f, 0.34f, 0.12f), M("M_Alarm_Red"), false);
+
+            // 黄黑警示条：0.10m 高，贴在箱门下半部（z 前面 = 0.125，条前面 = 0.136，黑块前面 = 0.138 防共面）
+            Cube(r.transform, "HazardBase", new Vector3(0, -0.25f, 0.130f), new Vector3(0.46f, 0.10f, 0.012f), M("M_Hazard_Yellow"), false);
+            for (int k = 0; k < 4; k++)
+            {
+                float bx = -0.1725f + k * 0.115f;
+                Cube(r.transform, "HazardBlack_" + (k + 1), new Vector3(bx, -0.25f, 0.131f), new Vector3(0.055f, 0.10f, 0.014f), M("M_Iron_Black"), false);
+            }
+
+            // 顶部供电指示灯：正常红 M_Emissive_Red，拉闸后由 PowerSwitch 切换为绿 M_Emerg_Green
+            Cube(r.transform, "IndicatorBezel", new Vector3(0, 0.35f, 0.130f), new Vector3(0.14f, 0.12f, 0.012f), M("M_Iron_Black"), false);
+            Cube(r.transform, "PowerIndicator", new Vector3(0, 0.35f, 0.133f), new Vector3(0.10f, 0.08f, 0.020f), M("M_Alarm_Red"), false);
             SavePrefab(r, "P_Whitebox_BreakerBox");
         }
 
@@ -441,12 +454,10 @@ public static class WhiteboxBuilder
             SavePrefab(r, "P_Whitebox_CeilingBeam");
         }
 
-        // 9. 逃生门门框
+        // 9. 逃生门门框（参数化包边门套：与门洞边缘错开 2cm，消除 Z-fighting）
         {
             GameObject r = Empty(null, "P_Whitebox_EscapeDoorFrame", Vector3.zero);
-            Cube(r.transform, "LeftPost", new Vector3(-1.15f, 1.5f, 0), new Vector3(0.3f, 3.0f, 0.5f), M("M_Iron_Green"), true);
-            Cube(r.transform, "RightPost", new Vector3(1.15f, 1.5f, 0), new Vector3(0.3f, 3.0f, 0.5f), M("M_Iron_Green"), true);
-            Cube(r.transform, "TopBeam", new Vector3(0, 3.1f, 0), new Vector3(2.6f, 0.3f, 0.5f), M("M_Iron_Green"), true);
+            BuildDoorTrim(r.transform, "EscapeDoorFrame", Vector3.zero, false, 0.4f, 2.0f, 2.8f, M("M_Iron_Green"), true, false);
             SavePrefab(r, "P_Whitebox_EscapeDoorFrame");
         }
 
@@ -562,6 +573,22 @@ public static class WhiteboxBuilder
         BuildPropDecor(propsDecor);
         BuildOtherModules(modules, shelves, ceilingBeams, backPipes, spawnPoints, triggers);
         BuildLights(lighting);
+
+        // Step 2 剩余：多立克柱饰、墙面三段式+壁柱、中轴波打线与门槛石（独立父节点，全部去 Collider）
+        Transform colDetail = Empty(env, "Nave_Column_Details", Vector3.zero, true).transform;
+        Transform wallDressing = Empty(env, "Wall_Dressing", Vector3.zero, true).transform;
+        Transform floorInlay = Empty(env, "Floor_Inlay_Detail", Vector3.zero, true).transform;
+        BuildDoricColumnDetails(colDetail, naveColumns);
+        BuildWallDressing(wallDressing);
+        BuildFloorInlayDetail(floorInlay);
+
+        // Step 3 第二批：天窗铁黑钢窗棂网格、中庭侧墙假拱廊、回廊板底深色阴影带（独立父节点，全部去 Collider）
+        Transform mullions = Empty(skylight, "Skylight_Mullions", Vector3.zero, true).transform;
+        Transform arcades = Empty(env, "False_Arcades", Vector3.zero, true).transform;
+        Transform slabShadows = Empty(gallery, "Slab_ShadowBands", Vector3.zero, true).transform;
+        BuildSkylightMullions(mullions);
+        BuildFalseArcades(arcades, wallDressing);
+        BuildGallerySlabShadows(slabShadows, slabs);
 
         // Static 规则（§10）
         SetStaticRecursive(env, true);
@@ -856,9 +883,13 @@ public static class WhiteboxBuilder
             Inst(railings, "P_Whitebox_RailingPost", "Post_South_X" + x, new Vector3(x, 5.0f, -12.5f), true);
         }
 
-        // 8 面墨绿竖幅 + 8 根黄铜挂杆（去 Collider；罗马数字 TMP 在 Step 3 添加）
+        // Step 3 4.5：8 面墨绿竖幅 + 上下 16 根黄铜横杆 + 米白罗马数字 I–VIII（TMP 3D，去 Collider，不标 Static）
         float[] bz = { -10.2f, -4.2f, 1.8f, 5.6f };
+        string[] romans = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII" };
         Material bannerMat = M("M_Iron_Green");
+        TMP_FontAsset romanFont = PropKitSetup.GetZcoolFont();
+        Material creamMat = PropKitSetup.GetLightInkMaterial(true,
+            new Color(0.957f, 0.922f, 0.839f, 1f), PropKitSetup.CreamMatZcoolPath);
         for (int i = 0; i < 4; i++)
         {
             string idx = (i + 1).ToString();
@@ -866,8 +897,80 @@ public static class WhiteboxBuilder
             GameObject be = Cube(banners, "Banner_E" + idx, new Vector3(6.40f, 4.55f, bz[i]), new Vector3(0.06f, 2.7f, 0.85f), bannerMat, true);
             GameObject rw = Cube(banners, "BannerRod_W" + idx, new Vector3(-6.44f, 5.98f, bz[i]), new Vector3(0.08f, 0.06f, 0.95f), brass, true);
             GameObject re = Cube(banners, "BannerRod_E" + idx, new Vector3(6.44f, 5.98f, bz[i]), new Vector3(0.08f, 0.06f, 0.95f), brass, true);
+            GameObject rbw = Cube(banners, "BannerRodBottom_W" + idx, new Vector3(-6.44f, 3.12f, bz[i]), new Vector3(0.08f, 0.06f, 0.95f), brass, true);
+            GameObject rbe = Cube(banners, "BannerRodBottom_E" + idx, new Vector3(6.44f, 3.12f, bz[i]), new Vector3(0.08f, 0.06f, 0.95f), brass, true);
             RemoveCollider(bw); RemoveCollider(be); RemoveCollider(rw); RemoveCollider(re);
+            RemoveCollider(rbw); RemoveCollider(rbe);
+
+            // TMP 3D 正面朝局部 -Z：西侧竖幅面向 +X（rotY=-90），东侧面向 -X（rotY=+90），远离布面 1cm 防共面
+            PropKitSetup.AddTmp3D(banners, "BannerRoman_W" + idx, romans[i],
+                new Vector3(-6.36f, 4.55f, bz[i]), new Vector3(0, -90f, 0), Vector3.one,
+                new Vector2(0.70f, 1.40f), romanFont, Color.white, 0, 0, false, creamMat);
+            PropKitSetup.AddTmp3D(banners, "BannerRoman_E" + idx, romans[i + 4],
+                new Vector3(6.36f, 4.55f, bz[i]), new Vector3(0, 90f, 0), Vector3.one,
+                new Vector2(0.70f, 1.40f), romanFont, Color.white, 0, 0, false, creamMat);
         }
+    }
+
+    // Step 2.5 统一参数化包边门套：门套与墙中心对齐，深度 = 墙厚 + 0.12，
+    // 内缘向洞口内收 0.02（不共面）、横梁底面低于门楣 0.02（不共面），彻底消除 Z-fighting。
+    // center 为门洞底部中心；openingAlongZ=true 表示门洞宽度沿 Z、穿墙方向沿 X。
+    private const float DoorTrimWrap = 0.02f;
+    private const float DoorTrimPostWidth = 0.16f;
+    private const float DoorTrimHeaderHeight = 0.24f;
+    private const float DoorTrimDepthExtra = 0.12f;
+
+    private static void BuildDoorTrim(Transform parent, string groupName, Vector3 center,
+        bool openingAlongZ, float wallThickness, float openingWidth, float openingHeight,
+        Material mat, bool withCollider, bool wrapGroup = true)
+    {
+        Transform host = wrapGroup ? Empty(parent, groupName, Vector3.zero, true).transform : parent;
+        float depth = wallThickness + DoorTrimDepthExtra;
+        float offset = openingWidth * 0.5f - DoorTrimWrap + DoorTrimPostWidth * 0.5f;
+        Vector3 postScale = openingAlongZ
+            ? new Vector3(depth, openingHeight, DoorTrimPostWidth)
+            : new Vector3(DoorTrimPostWidth, openingHeight, depth);
+        Vector3 posA = center + (openingAlongZ ? new Vector3(0, 0, -offset) : new Vector3(-offset, 0, 0));
+        Vector3 posB = center + (openingAlongZ ? new Vector3(0, 0, offset) : new Vector3(offset, 0, 0));
+        string nameA = openingAlongZ ? "Jamb_S" : "Jamb_W";
+        string nameB = openingAlongZ ? "Jamb_N" : "Jamb_E";
+        Cube(host, nameA, posA + new Vector3(0, openingHeight * 0.5f, 0), postScale, mat, withCollider);
+        Cube(host, nameB, posB + new Vector3(0, openingHeight * 0.5f, 0), postScale, mat, withCollider);
+        Vector3 headerScale = openingAlongZ
+            ? new Vector3(depth, DoorTrimHeaderHeight, openingWidth - 2f * DoorTrimWrap)
+            : new Vector3(openingWidth - 2f * DoorTrimWrap, DoorTrimHeaderHeight, depth);
+        Vector3 headerPos = center + new Vector3(0, openingHeight - DoorTrimWrap + DoorTrimHeaderHeight * 0.5f, 0);
+        Cube(host, "Header", headerPos, headerScale, mat, withCollider);
+
+        // Step 3 4.1：门洞内缘 0.08m 黄铜线脚（向洞口凸出 0.008m，顶/角部错开无共面）+ 门套上方拱心石
+        float copperW = 0.08f, copperT = 0.008f;
+        float innerY = openingHeight - DoorTrimWrap;
+        float innerHalf = openingWidth * 0.5f - DoorTrimWrap;
+        Vector3 sideCopperScale = openingAlongZ
+            ? new Vector3(copperW, innerY - copperT, copperT)
+            : new Vector3(copperT, innerY - copperT, copperW);
+        Vector3 cPosA = center + (openingAlongZ
+            ? new Vector3(0, (innerY - copperT) * 0.5f, -innerHalf + copperT * 0.5f)
+            : new Vector3(-innerHalf + copperT * 0.5f, (innerY - copperT) * 0.5f, 0));
+        Vector3 cPosB = center + (openingAlongZ
+            ? new Vector3(0, (innerY - copperT) * 0.5f, innerHalf - copperT * 0.5f)
+            : new Vector3(innerHalf - copperT * 0.5f, (innerY - copperT) * 0.5f, 0));
+        GameObject cA = Cube(host, "BrassTrim_A", cPosA, sideCopperScale, M("M_Brass"), false);
+        GameObject cB = Cube(host, "BrassTrim_B", cPosB, sideCopperScale, M("M_Brass"), false);
+        Vector3 topCopperScale = openingAlongZ
+            ? new Vector3(copperW, copperT, innerHalf * 2f - copperT * 2f)
+            : new Vector3(innerHalf * 2f - copperT * 2f, copperT, copperW);
+        GameObject cH = Cube(host, "BrassTrim_Header", center + new Vector3(0, innerY - copperT * 0.5f, 0),
+            topCopperScale, M("M_Brass"), false);
+        RemoveCollider(cA); RemoveCollider(cB); RemoveCollider(cH);
+
+        float keystoneY = innerY + DoorTrimHeaderHeight + 0.15f;
+        Vector3 keystoneScale = openingAlongZ
+            ? new Vector3(wallThickness + 0.24f, 0.30f, 0.45f)
+            : new Vector3(0.45f, 0.30f, wallThickness + 0.24f);
+        GameObject keystone = Cube(host, "Keystone", center + new Vector3(0, keystoneY, 0),
+            keystoneScale, M("M_Stone_Mid"), false);
+        RemoveCollider(keystone);
     }
 
     private static void BuildMainEntranceAndDoors(Transform modules, Transform doors)
@@ -875,9 +978,7 @@ public static class WhiteboxBuilder
         // v3.2：原装饰正门 MainEntrance 删除，改为 Modules/EntrancePortal（4.2×4.0 真入口门框，保留 Collider）
         Transform portal = Empty(modules, "EntrancePortal", Vector3.zero, true).transform;
         Material ironG = M("M_Iron_Green");
-        Cube(portal, "Jamb_L", new Vector3(-2.25f, 2.05f, -15), new Vector3(0.3f, 4.1f, 0.62f), ironG, true);
-        Cube(portal, "Jamb_R", new Vector3(2.25f, 2.05f, -15), new Vector3(0.3f, 4.1f, 0.62f), ironG, true);
-        Cube(portal, "Header", new Vector3(0, 4.15f, -15), new Vector3(4.8f, 0.3f, 0.62f), ironG, true);
+        BuildDoorTrim(portal, "EntrancePortal", new Vector3(0, 0, -15), false, 0.4f, 4.2f, 4.0f, ironG, true, false);
 
         GameObject backDoor = Empty(doors, "BackDoor_Lock", new Vector3(0, 0, 9));
         Cube(backDoor.transform, "Panel", new Vector3(0, 1.4f, 0), new Vector3(2.4f, 2.8f, 0.15f), M("M_Wood_Dark"), false);
@@ -886,6 +987,24 @@ public static class WhiteboxBuilder
         Cube(escapeDoor.transform, "Panel", new Vector3(0, 1.4f, 0), new Vector3(2.0f, 2.8f, 0.15f), ironG, false);
 
         Inst(doors, "P_Whitebox_EscapeDoorFrame", "EscapeDoorFrame", new Vector3(0, 0, 15), true);
+        BuildExitSign(modules);
+    }
+
+    // Step 3 4.6：逃生门上方 EXIT 绿色发光牌（M_Emerg_Green 不受断电控制器影响，拉闸后常亮）
+    private static void BuildExitSign(Transform modules)
+    {
+        Transform ex = Empty(modules, "ExitSign", Vector3.zero, true).transform;
+        const float signY = 3.62f; // 位于逃生门拱心石顶 y=3.32 之上，避免重叠
+        GameObject frame = Cube(ex, "ExitSign_Frame", new Vector3(0, signY, 14.79f),
+            new Vector3(1.38f, 0.52f, 0.02f), M("M_Brass"), false);
+        GameObject board = Cube(ex, "ExitSign_Board", new Vector3(0, signY, 14.73f),
+            new Vector3(1.30f, 0.44f, 0.14f), M("M_Emerg_Green"), false);
+        RemoveCollider(frame); RemoveCollider(board);
+        Material exitMat = PropKitSetup.GetLightInkMaterial(false, Color.white, PropKitSetup.ExitMatNotoPath);
+        // 牌面朝 -Z（后台室内），TMP 正面朝局部 -Z，故 rotY=0；离牌面 0.02m 防共面
+        PropKitSetup.AddTmp3D(ex, "ExitSign_TMP", "EXIT",
+            new Vector3(0, signY, 14.64f), Vector3.zero, Vector3.one,
+            new Vector2(1.10f, 0.34f), PropKitSetup.GetNotoFont(), Color.white, 0, 0, false, exitMat);
     }
 
     private static void BuildDoorFrames(Transform parent)
@@ -893,26 +1012,11 @@ public static class WhiteboxBuilder
         Material wood = M("M_Iron_Green");
         Material steel = M("M_Iron_Green");
 
-        Transform dl = Empty(parent, "DoorFrame_Left", Vector3.zero, true).transform;
-        Cube(dl, "Jamb_S", new Vector3(-8.62f, 1.8f, -7.62f), new Vector3(0.45f, 3.6f, 0.26f), wood, true);
-        Cube(dl, "Jamb_N", new Vector3(-8.62f, 1.8f, -4.38f), new Vector3(0.45f, 3.6f, 0.26f), wood, true);
-        Cube(dl, "Header", new Vector3(-8.62f, 3.75f, -6.0f), new Vector3(0.45f, 0.32f, 3.5f), wood, true);
-
-        Transform dr = Empty(parent, "DoorFrame_Right", Vector3.zero, true).transform;
-        Cube(dr, "Jamb_S", new Vector3(8.62f, 1.8f, -7.62f), new Vector3(0.45f, 3.6f, 0.26f), wood, true);
-        Cube(dr, "Jamb_N", new Vector3(8.62f, 1.8f, -4.38f), new Vector3(0.45f, 3.6f, 0.26f), wood, true);
-        Cube(dr, "Header", new Vector3(8.62f, 3.75f, -6.0f), new Vector3(0.45f, 0.32f, 3.5f), wood, true);
-
-        Transform bf = Empty(parent, "BackFrame", Vector3.zero, true).transform;
-        Cube(bf, "Jamb_W", new Vector3(-1.34f, 1.4f, 8.62f), new Vector3(0.26f, 2.8f, 0.45f), steel, true);
-        Cube(bf, "Jamb_E", new Vector3(1.34f, 1.4f, 8.62f), new Vector3(0.26f, 2.8f, 0.45f), steel, true);
-        Cube(bf, "Header", new Vector3(0, 2.95f, 8.62f), new Vector3(2.9f, 0.3f, 0.45f), steel, true);
-
+        BuildDoorTrim(parent, "DoorFrame_Left",  new Vector3(-9f, 0, -6f), true,  0.4f, 3.0f, 3.6f, wood,  true);
+        BuildDoorTrim(parent, "DoorFrame_Right", new Vector3(9f, 0, -6f),  true,  0.4f, 3.0f, 3.6f, wood,  true);
+        BuildDoorTrim(parent, "BackFrame",       new Vector3(0, 0, 9f),    false, 0.4f, 2.4f, 2.8f, steel, true);
         // v3.2 新保安室东门套（门洞在东墙 x=-8.5，z∈[-23.4,-21.6]，高 2.4）
-        Transform gf = Empty(parent, "GuardFrame", Vector3.zero, true).transform;
-        Cube(gf, "Jamb_S", new Vector3(-8.5f, 1.2f, -23.52f), new Vector3(0.42f, 2.4f, 0.24f), wood, true);
-        Cube(gf, "Jamb_N", new Vector3(-8.5f, 1.2f, -21.48f), new Vector3(0.42f, 2.4f, 0.24f), wood, true);
-        Cube(gf, "Header", new Vector3(-8.5f, 2.52f, -22.5f), new Vector3(0.42f, 0.24f, 2.28f), wood, true);
+        BuildDoorTrim(parent, "GuardFrame",      new Vector3(-8.5f, 0, -22.5f), true, 0.3f, 1.8f, 2.4f, wood, true);
     }
 
     private static void BuildBreakers(Transform breakers)
@@ -1808,6 +1912,409 @@ public static class WhiteboxBuilder
 
     #endregion
 
+    #region Step 2 柱、墙、地造型（清单 §3：多立克柱饰 / 墙面三段式与壁柱 / 中轴波打线与门槛石）
+
+    private struct WallFaceSpec
+    {
+        public string name;
+        public bool runAlongZ;      // true: 墙内表面在 x=fixedCoord 沿 Z 延伸；false: 在 z=fixedCoord 沿 X 延伸
+        public float fixedCoord;    // 墙内侧表面坐标
+        public float inward;        // 指向室内方向（+1 / -1）
+        public float from;          // 沿墙起点（已内缩避开墙角线脚交叉）
+        public float to;            // 沿墙终点
+        public float cornicePref;   // 期望檐口顶面高度
+        public Vector2[] doorSpans; // 门洞区间（含门框），踢脚与墙裙在此处断开
+    }
+
+    private static void BuildDoricColumnDetails(Transform detailRoot, Transform naveColumns)
+    {
+        // 保留原有 Column_/Base_/Capital_ 共 18 件的 Transform 与 Collider 不变（不改原柱碰撞逻辑）；
+        // 旧方座 Base_、旧方头 Capital_ 仅关闭 Renderer（避免方角穿出新圆础/柱身），视觉由三段式子件承接。
+        foreach (Transform t in naveColumns)
+        {
+            if (t.name.StartsWith("Base_") || t.name.StartsWith("Capital_"))
+            {
+                Renderer r = t.GetComponent<Renderer>();
+                if (r != null) r.enabled = false;
+            }
+        }
+
+        Material mid = M("M_Stone_Mid");
+        Material light = M("M_Stone_Light");
+        Material brass = M("M_Brass");
+        float shaftBottom = 0.30f;  // 柱础顶（0.18 + 0.12）
+        float shaftTop = 10.88f;    // 柱头底（三段柱头 10.88→11.35 与原柱顶 11.35 平齐，不露缝不穿模）
+        float shaftH = shaftTop - shaftBottom;
+        float ringY = shaftBottom + shaftH * (2f / 3f); // 柱身 2/3 高处黄铜箍
+
+        float[] colXs = { -3.2f, 3.2f };
+        string[] sideTags = { "W", "E" };
+        int[] colZs = { -6, 0, 6 };
+        for (int ix = 0; ix < colXs.Length; ix++)
+        {
+            for (int iz = 0; iz < colZs.Length; iz++)
+            {
+                float x = colXs[ix], z = colZs[iz];
+                string tag = sideTags[ix] + (z < 0 ? "m" + Mathf.Abs(z) : "p" + z);
+                Transform g = Empty(detailRoot, "Doric_" + tag, new Vector3(x, 0f, z), true).transform;
+                // Unity Cylinder 原始直径 1、高度 2，故 scale.y = 高度 / 2
+                Cyl(g, "Plinth_Lower", new Vector3(0, 0.09f, 0), new Vector3(1.25f, 0.09f, 1.25f), mid, true);
+                Cyl(g, "Plinth_Upper", new Vector3(0, 0.24f, 0), new Vector3(1.05f, 0.06f, 1.05f), mid, true);
+                Cyl(g, "Shaft", new Vector3(0, (shaftBottom + shaftTop) * 0.5f, 0), new Vector3(0.9f, shaftH * 0.5f, 0.9f), light, true);
+                Cyl(g, "BrassRing", new Vector3(0, ringY, 0), new Vector3(0.98f, 0.03f, 0.98f), brass, true);
+                Cyl(g, "Capital_Echinus", new Vector3(0, 10.955f, 0), new Vector3(1.1f, 0.075f, 1.1f), mid, true);
+                Cube(g, "Capital_Abacus", new Vector3(0, 11.14f, 0), new Vector3(1.15f, 0.22f, 1.15f), mid, true);
+                Cube(g, "Capital_TopPlate", new Vector3(0, 11.30f, 0), new Vector3(1.3f, 0.10f, 1.3f), mid, true);
+            }
+        }
+        NoColliderChildren(detailRoot);
+        SetStaticRecursive(detailRoot, true);
+    }
+
+    private static void BuildFloorInlayDetail(Transform root)
+    {
+        // 中轴波打线：贴 Runner 顶面（y=0.02）抬高 0.002m 防 Z-fighting，浅石 0.15 + 黄铜 0.06 + 浅石 0.15
+        float thick = 0.004f;
+        float yCenter = 0.02f + 0.002f + thick * 0.5f; // 0.024（底面 0.022 = 0.02 + 0.002）
+        float zStart = -22.4f, zEnd = 8.45f;
+        float len = zEnd - zStart, zMid = (zStart + zEnd) * 0.5f;
+        Material inlay = M("M_Floor_Inlay");
+        Material brass = M("M_Brass");
+        Cube(root, "AxisInlay_Stone_W", new Vector3(-0.105f, yCenter, zMid), new Vector3(0.15f, thick, len), inlay, true);
+        Cube(root, "AxisInlay_Brass_Center", new Vector3(0f, yCenter, zMid), new Vector3(0.06f, thick, len), brass, true);
+        Cube(root, "AxisInlay_Stone_E", new Vector3(0.105f, yCenter, zMid), new Vector3(0.15f, thick, len), inlay, true);
+
+        // 门洞门槛石：高 0.02m × 门洞净宽 - 0.04（两端与门洞侧壁错开 2cm 防共面），纯视觉不挡通行
+        Material sillStone = M("M_Stone_Mid");
+        AddThreshold(root, "Threshold_GuardDoor", new Vector3(-8.5f, 0.01f, -22.5f), new Vector3(0.42f, 0.02f, 1.76f), sillStone);
+        AddThreshold(root, "Threshold_MainEntrance", new Vector3(0f, 0.01f, -15f), new Vector3(4.16f, 0.02f, 0.42f), inlay);
+        AddThreshold(root, "Threshold_DoorLeft", new Vector3(-9f, 0.01f, -6f), new Vector3(0.42f, 0.02f, 2.96f), inlay);
+        AddThreshold(root, "Threshold_DoorRight", new Vector3(9f, 0.01f, -6f), new Vector3(0.42f, 0.02f, 2.96f), inlay);
+        AddThreshold(root, "Threshold_NorthWest", new Vector3(-9f, 0.01f, 1.8f), new Vector3(0.42f, 0.02f, 1.96f), sillStone);
+        AddThreshold(root, "Threshold_NorthEast", new Vector3(9f, 0.01f, 1.8f), new Vector3(0.42f, 0.02f, 1.96f), sillStone);
+        AddThreshold(root, "Threshold_LeftSplit", new Vector3(-12.1f, 0.01f, -9.2f), new Vector3(1.76f, 0.02f, 0.42f), sillStone);
+        AddThreshold(root, "Threshold_RightSplitH", new Vector3(11.3f, 0.01f, -3f), new Vector3(1.76f, 0.02f, 0.42f), sillStone);
+        AddThreshold(root, "Threshold_RightSplitV", new Vector3(14.5f, 0.01f, -9.1f), new Vector3(0.42f, 0.02f, 1.76f), sillStone);
+        AddThreshold(root, "Threshold_BackDoor", new Vector3(0f, 0.01f, 9f), new Vector3(2.36f, 0.02f, 0.42f), inlay);
+        AddThreshold(root, "Threshold_EscapeDoor", new Vector3(0f, 0.01f, 15f), new Vector3(1.96f, 0.02f, 0.42f), inlay);
+
+        NoColliderChildren(root);
+        SetStaticRecursive(root, true);
+    }
+
+    private static void AddThreshold(Transform root, string name, Vector3 pos, Vector3 scale, Material mat)
+    {
+        GameObject go = Cube(root, name, pos, scale, mat, true);
+        RemoveCollider(go);
+    }
+
+    private static void BuildWallDressing(Transform root)
+    {
+        // 8 面主内墙（中庭四面 + 左右展厅四面外墙内表面），壁柱候选按 6m 节奏自动避开画框/背板/电闸/长椅/胸像/大钟与门洞
+        List<WallFaceSpec> faces = new List<WallFaceSpec>
+        {
+            new WallFaceSpec { name = "Atrium_West",  runAlongZ = true,  fixedCoord = -8.8f,  inward = 1f,  from = -14.55f, to = 8.55f,  cornicePref = 11.80f,
+                doorSpans = new[] { new Vector2(-7.95f, -4.05f), new Vector2(0.65f, 2.95f) } },
+            new WallFaceSpec { name = "Atrium_East",  runAlongZ = true,  fixedCoord = 8.8f,   inward = -1f, from = -14.55f, to = 8.55f,  cornicePref = 11.80f,
+                doorSpans = new[] { new Vector2(-7.95f, -4.05f), new Vector2(0.65f, 2.95f) } },
+            new WallFaceSpec { name = "Atrium_South", runAlongZ = false, fixedCoord = -14.8f, inward = 1f,  from = -8.55f,  to = 8.55f,  cornicePref = 11.80f,
+                doorSpans = new[] { new Vector2(-2.55f, 2.55f) } },
+            new WallFaceSpec { name = "Atrium_North", runAlongZ = false, fixedCoord = 8.8f,   inward = -1f, from = -8.55f,  to = 8.55f,  cornicePref = 11.80f,
+                doorSpans = new[] { new Vector2(-1.60f, 1.60f) } },
+            new WallFaceSpec { name = "Left_West",    runAlongZ = true,  fixedCoord = -22.3f, inward = 1f,  from = -14.55f, to = 2.55f,  cornicePref = 6.0f, doorSpans = new Vector2[0] },
+            new WallFaceSpec { name = "Left_South",   runAlongZ = false, fixedCoord = -14.8f, inward = 1f,  from = -22.1f,  to = -9.25f, cornicePref = 6.0f, doorSpans = new Vector2[0] },
+            new WallFaceSpec { name = "Left_North",   runAlongZ = false, fixedCoord = 2.8f,   inward = -1f, from = -22.1f,  to = -9.25f, cornicePref = 6.0f, doorSpans = new Vector2[0] },
+            new WallFaceSpec { name = "Right_East",   runAlongZ = true,  fixedCoord = 22.3f,  inward = -1f, from = -14.55f, to = 2.55f,  cornicePref = 6.0f, doorSpans = new Vector2[0] },
+            new WallFaceSpec { name = "Right_South",  runAlongZ = false, fixedCoord = -14.8f, inward = 1f,  from = 9.25f,   to = 22.1f,  cornicePref = 6.0f, doorSpans = new Vector2[0] },
+            new WallFaceSpec { name = "Right_North",  runAlongZ = false, fixedCoord = 2.8f,   inward = -1f, from = 9.25f,   to = 22.1f,  cornicePref = 6.0f, doorSpans = new Vector2[0] }
+        };
+
+        Physics.SyncTransforms();
+        Transform gameRoot = GameObject.Find("Whitebox_Venue") != null ? GameObject.Find("Whitebox_Venue").transform : null;
+        List<Renderer> obstacles = new List<Renderer>();
+        if (gameRoot != null)
+        {
+            string[] obsPaths =
+            {
+                "Modules/Backdrops", "Modules/Props_Decor", "Modules/Breakers", "Modules/Shelves",
+                "Modules/SecurityDesk", "Modules/DoorFrames", "Modules/EntrancePortal",
+                "Environment/NorthClock", "Environment/ClockBackdropGrid", "Modules/ClockSconces"
+            };
+            foreach (string op in obsPaths)
+            {
+                Transform g = gameRoot.Find(op);
+                if (g != null) obstacles.AddRange(g.GetComponentsInChildren<Renderer>(true));
+            }
+        }
+
+        Material darkStone = M("M_Stone_Dark");
+        Material lightStone = M("M_Stone_Light");
+        Material midStone = M("M_Stone_Mid");
+        Material coolStone = M("M_Stone_Cool");
+
+        foreach (WallFaceSpec f in faces)
+        {
+            Transform faceRoot = Empty(root, f.name, Vector3.zero, true).transform;
+
+            // 1) 踢脚 0–0.15m 与墙裙 0.145–0.9m（压 5mm 搭接避免共面闪烁），门洞区间断开
+            List<Vector2> segs = SubtractIntervals(f.from, f.to, f.doorSpans);
+            int segIdx = 0;
+            foreach (Vector2 s in segs)
+            {
+                segIdx++;
+                float midRun = (s.x + s.y) * 0.5f, w = s.y - s.x;
+                PlaceWallBox(faceRoot, "Skirt_" + segIdx, f, midRun, w, 0.075f, 0.15f, 0.05f, darkStone);
+                PlaceWallBox(faceRoot, "Dado_" + segIdx, f, midRun, w, 0.5225f, 0.755f, 0.04f, darkStone);
+            }
+
+            // 2) 檐口（0.3m）与檐下阴影线（0.15m）：中庭统一在 11.5–11.8（避开 Beam_Long 底 11.9）；侧厅按各段顶板底实测贴合
+            List<Vector2> cornSpans = f.cornicePref > 11f
+                ? new List<Vector2> { new Vector2(f.from, f.to) }
+                : SplitSpan(f.from, f.to, 2.0f);
+            int cIdx = 0;
+            foreach (Vector2 cs in cornSpans)
+            {
+                float ct = ComputeCorniceTop(f, (cs.x + cs.y) * 0.5f);
+                if (ct - 0.45f < 2.95f) continue;
+                cIdx++;
+                float cMid = (cs.x + cs.y) * 0.5f, cW = cs.y - cs.x;
+                PlaceWallBox(faceRoot, "Cornice_" + cIdx, f, cMid, cW, ct - 0.15f, 0.30f, 0.08f, midStone);
+                PlaceWallBox(faceRoot, "ShadowLine_" + cIdx, f, cMid, cW, ct - 0.3775f, 0.155f, 0.025f, coolStone);
+            }
+
+            // 3) 壁柱：沿 6m 节奏布置，宽 0.35 × 凸出 0.25，自动避开所有门洞与已有装饰（计算壁柱带内障碍物渲染包围盒投影区间）
+            List<Vector2> pilExclusions = new List<Vector2>();
+            foreach (Vector2 ds in f.doorSpans)
+                pilExclusions.Add(new Vector2(ds.x - 0.35f, ds.y + 0.35f));
+            pilExclusions.AddRange(CollectObstacleIntervalsOnWall(f, 0.34f, obstacles));
+
+            int pIdx = 0;
+            for (float basePos = f.from + 0.6f; basePos <= f.to - 0.6f + 0.001f; basePos += 6f)
+            {
+                float best = float.NaN;
+                float[] offsets = { 0f, -0.5f, 0.5f, -1.0f, 1.0f, -1.5f, 1.5f, -2.0f, 2.0f };
+                foreach (float off in offsets)
+                {
+                    float cand = basePos + off;
+                    if (cand < f.from + 0.25f || cand > f.to - 0.25f) continue;
+                    if (!OverlapsAny(cand - 0.33f, cand + 0.33f, pilExclusions))
+                    {
+                        best = cand;
+                        break;
+                    }
+                }
+                if (float.IsNaN(best)) continue;
+
+                float ct = ComputeCorniceTop(f, best);
+                float pTop = Mathf.Max(2.4f, ct - 0.30f); // 柱垛顶接檐口底（不遮檐口线脚）
+                pIdx++;
+                PlaceWallBox(faceRoot, "Pilaster_" + pIdx, f, best, 0.35f, pTop * 0.5f, pTop, 0.25f, lightStone);
+            }
+        }
+
+        NoColliderChildren(root);
+        SetStaticRecursive(root, true);
+    }
+
+    // Step 3 4.2：天窗铁黑钢窗棂网格。4 榀桁架(z=-12/-6/0/6)间 3 跨，每跨 3 根纵向细梁(0.12×0.12)；
+    // 每 2m 一根横向细梁(0.1×0.1)，跳过桁架所在 z 避免穿插。分层错开既有 Rib(z=12.9)/TopChord(y=12.6)，无共面。
+    private static void BuildSkylightMullions(Transform parent)
+    {
+        Material black = M("M_Iron_Black");
+        float[] xs = { -6.6f, 0f, 6.6f };
+        int[] spanStart = { -12, -6, 0 };
+        for (int s = 0; s < spanStart.Length; s++)
+        {
+            float zMid = spanStart[s] + 3f;
+            for (int i = 0; i < xs.Length; i++)
+                Cube(parent, "Mullion_Long_S" + (s + 1) + "_" + (i + 1),
+                    new Vector3(xs[i], 12.78f, zMid), new Vector3(0.12f, 0.12f, 5.7f), black, true);
+        }
+        int[] crossZ = { -14, -10, -8, -4, -2, 2, 4, 8 };
+        foreach (int z in crossZ)
+            Cube(parent, "Mullion_Cross_Z" + z,
+                new Vector3(0, 12.66f, z), new Vector3(17.88f, 0.1f, 0.1f), black, true);
+        NoColliderChildren(parent);
+        SetStaticRecursive(parent, true);
+    }
+
+    // Step 3 4.3：中庭东西侧墙各 5 个假拱廊（二层墙高位 y=6.5~10.3，避开一层画框/门洞/二层壁柱）。
+    // 凸出 0.08m 的 M_Stone_Mid 框 + 凸出 0.02m 的 M_Stone_Dark 凹面，5 段弧块拼半圆拱顶，全部去 Collider。
+    private static void BuildFalseArcades(Transform parent, Transform wallDressing)
+    {
+        Material frameMat = M("M_Stone_Mid");
+        Material recessMat = M("M_Stone_Dark");
+        float[] wallX = { -8.8f, 8.8f };
+        float[] inward = { 1f, -1f };
+        string[] wallNames = { "Atrium_West", "Atrium_East" };
+        float baseY = 6.5f, springY = 9.1f, R = 1.2f;
+        float[] candidates = { -12.6f, -8.3f, -4.0f, 0.3f, 4.6f, 7.4f };
+        for (int side = 0; side < 2; side++)
+        {
+            List<Vector2> exclusions = new List<Vector2>();
+            Transform wdFace = wallDressing != null ? wallDressing.Find(wallNames[side]) : null;
+            if (wdFace != null)
+                foreach (Transform c in wdFace)
+                    if (c.name.StartsWith("Pilaster_")) exclusions.Add(new Vector2(c.position.z - 0.40f, c.position.z + 0.40f));
+
+            int placed = 0;
+            foreach (float c0 in candidates)
+            {
+                if (placed >= 5) break;
+                float best = float.NaN;
+                foreach (float off in new[] { 0f, -0.4f, 0.4f, -0.8f, 0.8f, -1.2f, 1.2f })
+                {
+                    float c = c0 + off;
+                    if (c - 1.33f < -14.4f || c + 1.33f > 8.4f) continue;
+                    if (!OverlapsAny(c - 1.33f, c + 1.33f, exclusions)) { best = c; break; }
+                }
+                if (float.IsNaN(best)) continue;
+                placed++;
+                string tag = (side == 0 ? "W" : "E") + placed;
+                Transform arc = Empty(parent, "Arcade_" + tag, new Vector3(wallX[side], 0, best), true).transform;
+                float inw = inward[side];
+                float xRecess = inw * 0.01f; // 局部坐标：凹面深 0.02，贴墙面
+                float xFrame = inw * 0.04f;  // 局部坐标：框深 0.08（正面比凹面多凸 0.06）
+                Cube(arc, "Recess_" + tag, new Vector3(xRecess, (baseY + springY) * 0.5f, 0),
+                    new Vector3(0.02f, springY - baseY, R * 2f + 0.16f), recessMat, true);
+                Cube(arc, "Jamb_A_" + tag, new Vector3(xFrame, (baseY + springY) * 0.5f, -R - 0.08f),
+                    new Vector3(0.08f, springY - baseY, 0.16f), frameMat, true);
+                Cube(arc, "Jamb_B_" + tag, new Vector3(xFrame, (baseY + springY) * 0.5f, R + 0.08f),
+                    new Vector3(0.08f, springY - baseY, 0.16f), frameMat, true);
+                // 5 段弧块拼 M_Stone_Mid 拱券框；拱洞内部用 12 层水平窄条填出完整半圆 M_Stone_Dark 凹面
+                int segs = 5;
+                float dTheta = 180f / segs;
+                float frameLen = R * dTheta * Mathf.Deg2Rad * 1.06f;
+                for (int k = 0; k < segs; k++)
+                {
+                    float th = (k + 0.5f) * dTheta;
+                    float rad = th * Mathf.Deg2Rad;
+                    CubeR(arc, "ArchFrame_" + tag + "_" + (k + 1),
+                        new Vector3(xFrame, springY + R * Mathf.Sin(rad), -R * Mathf.Cos(rad)),
+                        new Vector3(0.08f, frameLen, 0.16f), new Vector3(th, 0, 0), frameMat, true);
+                }
+                int fillLayers = 12;
+                float rIn = R - 0.08f; // 拱券内缘半径
+                float dy = rIn / fillLayers;
+                for (int k = 0; k < fillLayers; k++)
+                {
+                    float h = (k + 0.5f) * dy;
+                    float halfW = Mathf.Sqrt(Mathf.Max(0f, rIn * rIn - h * h));
+                    Cube(arc, "ArchFill_" + tag + "_" + (k + 1),
+                        new Vector3(xRecess + inw * 0.002f, springY + h, 0),
+                        new Vector3(0.02f, dy * 1.03f, halfW * 2f), recessMat, true);
+                }
+            }
+            Debug.Log("[WhiteboxBuilder] 假拱廊 " + wallNames[side] + " 放置=" + placed);
+        }
+        NoColliderChildren(parent);
+        SetStaticRecursive(parent, true);
+    }
+
+    // Step 3 4.4：回廊楼板底深色阴影带，顶面嵌入板底 0.02m（避免共面），四周内缩 0.02m，去 Collider
+    private static void BuildGallerySlabShadows(Transform parent, Transform slabs)
+    {
+        Material dark = M("M_Stone_Dark");
+        string[] names = { "Slab_West", "Slab_East", "Slab_North", "Slab_South" };
+        foreach (string n in names)
+        {
+            Transform s = slabs != null ? slabs.Find(n) : null;
+            if (s == null) continue;
+            Vector3 p = s.localPosition, sc = s.localScale;
+            Cube(parent, "Shadow_" + n,
+                new Vector3(p.x, p.y - sc.y * 0.5f + 0.005f, p.z),
+                new Vector3(sc.x - 0.04f, 0.03f, sc.z - 0.04f), dark, true);
+        }
+        NoColliderChildren(parent);
+        SetStaticRecursive(parent, true);
+    }
+
+    private static GameObject PlaceWallBox(Transform parent, string name, WallFaceSpec f,
+        float runCenter, float runWidth, float yCenter, float height, float depth, Material mat)
+    {
+        float normalCenter = f.fixedCoord + f.inward * (depth * 0.5f);
+        Vector3 pos = f.runAlongZ
+            ? new Vector3(normalCenter, yCenter, runCenter)
+            : new Vector3(runCenter, yCenter, normalCenter);
+        Vector3 sc = f.runAlongZ
+            ? new Vector3(depth, height, runWidth)
+            : new Vector3(runWidth, height, depth);
+        GameObject go = Cube(parent, name, pos, sc, mat, true);
+        RemoveCollider(go);
+        return go;
+    }
+
+    private static float ComputeCorniceTop(WallFaceSpec f, float runPos)
+    {
+        if (f.cornicePref > 11f) return f.cornicePref;
+        float normalCoord = f.fixedCoord + f.inward * 0.15f;
+        Vector3 origin = f.runAlongZ ? new Vector3(normalCoord, 0.5f, runPos) : new Vector3(runPos, 0.5f, normalCoord);
+        float minCeilBottom = float.MaxValue;
+        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.up, 20f, ~0, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit h in hits)
+        {
+            if (h.collider == null || h.collider.name.StartsWith("Ceiling_") == false) continue;
+            if (h.point.y < minCeilBottom) minCeilBottom = h.point.y;
+        }
+        if (minCeilBottom == float.MaxValue) return f.cornicePref - 0.02f;
+        return Mathf.Min(f.cornicePref - 0.02f, minCeilBottom - 0.02f);
+    }
+
+    private static List<Vector2> CollectObstacleIntervalsOnWall(WallFaceSpec f, float stripDepth, List<Renderer> obstacles)
+    {
+        List<Vector2> result = new List<Vector2>();
+        float nMin = Mathf.Min(f.fixedCoord, f.fixedCoord + f.inward * stripDepth);
+        float nMax = Mathf.Max(f.fixedCoord, f.fixedCoord + f.inward * stripDepth);
+        foreach (Renderer r in obstacles)
+        {
+            if (r == null) continue;
+            Bounds b = r.bounds;
+            // 沿墙面法线方向侵入壁柱带（留 2cm 容差）才视为冲突
+            float bNMin = f.runAlongZ ? b.min.x : b.min.z;
+            float bNMax = f.runAlongZ ? b.max.x : b.max.z;
+            if (bNMax < nMin - 0.02f || bNMin > nMax + 0.02f) continue;
+            float rMin = f.runAlongZ ? b.min.z : b.min.x;
+            float rMax = f.runAlongZ ? b.max.z : b.max.x;
+            result.Add(new Vector2(rMin - 0.20f, rMax + 0.20f));
+        }
+        return result;
+    }
+
+    private static bool OverlapsAny(float a, float b, List<Vector2> spans)
+    {
+        foreach (Vector2 s in spans)
+            if (b > s.x && a < s.y) return true;
+        return false;
+    }
+
+    private static List<Vector2> SubtractIntervals(float from, float to, Vector2[] cuts)
+    {
+        List<Vector2> segs = new List<Vector2> { new Vector2(from, to) };
+        foreach (Vector2 c in cuts)
+        {
+            List<Vector2> next = new List<Vector2>();
+            foreach (Vector2 v in segs)
+            {
+                if (c.y <= v.x || c.x >= v.y) { next.Add(v); continue; }
+                if (c.x - v.x > 0.12f) next.Add(new Vector2(v.x, Mathf.Min(c.x, v.y)));
+                if (v.y - c.y > 0.12f) next.Add(new Vector2(Mathf.Max(c.y, v.x), v.y));
+            }
+            segs = next;
+        }
+        return segs;
+    }
+
+    private static List<Vector2> SplitSpan(float from, float to, float maxStep)
+    {
+        List<Vector2> list = new List<Vector2>();
+        int n = Mathf.Max(1, Mathf.CeilToInt((to - from) / maxStep));
+        for (int i = 0; i < n; i++)
+            list.Add(new Vector2(from + (to - from) * i / n, from + (to - from) * (i + 1) / n));
+        return list;
+    }
+
+    #endregion
+
     #region §12 验收自检
 
     private static int ChildCount(Transform t)
@@ -1979,10 +2486,15 @@ public static class WhiteboxBuilder
         // 9. 回廊与竖幅
         int postCount = CountChildrenByPrefix(gallery.Find("Railings"), "Post_");
         Transform banners = gallery.Find("Banners");
+        int bannerCloth = CountChildrenByPrefix(banners, "Banner_W") + CountChildrenByPrefix(banners, "Banner_E");
+        int bannerRod = CountChildrenByPrefix(banners, "BannerRod");
+        int bannerRoman = CountChildrenByPrefix(banners, "BannerRoman_");
         Check(gallery.Find("Slabs").childCount == 4 && CountChildrenByPrefix(gallery.Find("Railings"), "Rail_") == 4 &&
-              postCount == 38 && banners.childCount == 16 && banners.GetComponentsInChildren<Collider>(true).Length == 0 &&
+              postCount == 38 && banners.childCount == 32 && bannerCloth == 8 && bannerRod == 16 && bannerRoman == 8 &&
+              banners.GetComponentsInChildren<Collider>(true).Length == 0 &&
               root.Find("Gallery_2F").GetComponentsInChildren<Transform>(true).Length > 0,
-              "回廊 4 板+4 扶手+38 柱，竖幅 8+杆 8 无 Collider，无楼梯", "柱=" + postCount + " 竖幅组子件=" + banners.childCount, ref pass, ref fail, sb);
+              "回廊 4 板+4 扶手+38 柱，竖幅 8+横杆 16+罗马数字 8 无 Collider，无楼梯",
+              "柱=" + postCount + " 竖幅=" + bannerCloth + " 横杆=" + bannerRod + " 数字=" + bannerRoman, ref pass, ref fail, sb);
 
         // 10. 背板
         Transform bd = modules.Find("Backdrops");
@@ -2062,8 +2574,8 @@ public static class WhiteboxBuilder
 
         // 13. 展牌 15、货架 2、天花梁、管线、警示条、门套与广场/门楼构件
         Transform gfCheck = modules.Find("DoorFrames/GuardFrame");
-        bool guardFrameOk = gfCheck != null && gfCheck.childCount == 3 && gfCheck.Find("Jamb_S") != null && gfCheck.Find("Jamb_N") != null &&
-                            Vector3.Distance(gfCheck.Find("Header").position, new Vector3(-8.5f, 2.52f, -22.5f)) < 0.001f;
+        bool guardFrameOk = gfCheck != null && gfCheck.childCount == 7 && gfCheck.Find("Jamb_S") != null && gfCheck.Find("Jamb_N") != null &&
+                            Vector3.Distance(gfCheck.Find("Header").position, new Vector3(-8.5f, 2.50f, -22.5f)) < 0.001f;
         Transform gateCheck = env.Find("Gate_Main");
         bool gateOk = gateCheck != null && gateCheck.childCount == 8 &&
                       gateCheck.Find("GatePlaque").GetComponent<Collider>() == null &&
@@ -2071,7 +2583,7 @@ public static class WhiteboxBuilder
                       gateCheck.Find("Pier_W").GetComponent<Collider>() != null &&
                       gateCheck.Find("GateLintel").GetComponent<Collider>() != null;
         Transform portalCheck = modules.Find("EntrancePortal");
-        bool portalOk = portalCheck != null && portalCheck.childCount == 3 && portalCheck.GetComponentsInChildren<Collider>(true).Length == 3;
+        bool portalOk = portalCheck != null && portalCheck.childCount == 7 && portalCheck.GetComponentsInChildren<Collider>(true).Length == 3;
         Transform ylGroup = modules.Find("YardLamps");
         bool yardLampsOk = ylGroup != null && ylGroup.childCount == 2 &&
                            Vector3.Distance(ylGroup.Find("YardLamp_W").position, new Vector3(-5.8f, 0, -16f)) < 0.001f &&
@@ -2090,11 +2602,19 @@ public static class WhiteboxBuilder
               "展牌15/货架2/门套4组 + 新门套、EntrancePortal、Gate_Main 8件、Floor_Yard与围墙、YardLamps 全合规",
               "门套OK=" + guardFrameOk + " 门楼OK=" + gateOk + " 门框OK=" + portalOk + " 广场灯OK=" + yardLampsOk + " 围墙OK=" + siteWallsOk, ref pass, ref fail, sb);
 
-        // 14. 中庭中央通道与广场纵轴（行人净高 y 0.05~2.0）无遮挡
-        Collider[] centralHits = Physics.OverlapBox(new Vector3(0, 1.02f, -3.1f), new Vector3(0.72f, 0.95f, 11.5f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
-        Collider[] yardAxisHits = Physics.OverlapBox(new Vector3(0, 1.0f, -18.5f), new Vector3(0.85f, 0.95f, 3.6f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+        // 14. 中庭中央通道与广场纵轴（行人净高 y 0.05~2.0）无遮挡（排除常驻玩家自身碰撞体）
+        Transform playerRootForAxis = root.Find("Player");
+        Collider[] centralHits = System.Array.FindAll(
+            Physics.OverlapBox(new Vector3(0, 1.02f, -3.1f), new Vector3(0.72f, 0.95f, 11.5f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore),
+            c => !(c is CharacterController) && !(playerRootForAxis != null && c.transform.IsChildOf(playerRootForAxis)));
+        Collider[] yardAxisHits = System.Array.FindAll(
+            Physics.OverlapBox(new Vector3(0, 1.0f, -18.5f), new Vector3(0.85f, 0.95f, 3.6f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore),
+            c => !(c is CharacterController) && !(playerRootForAxis != null && c.transform.IsChildOf(playerRootForAxis)));
+        string centralHitInfo = centralHits.Length > 0
+            ? " 首个中庭=" + centralHits[0].name + "@" + centralHits[0].bounds.ToString()
+            : "";
         Check(centralHits.Length == 0 && yardAxisHits.Length == 0, "中庭中央通道及广场轴线 x∈[-1.5,1.5] 无遮挡",
-              "中庭命中=" + centralHits.Length + " 广场轴线命中=" + yardAxisHits.Length + (yardAxisHits.Length > 0 ? " 首个=" + yardAxisHits[0].name : ""), ref pass, ref fail, sb);
+              "中庭命中=" + centralHits.Length + centralHitInfo + " 广场轴线命中=" + yardAxisHits.Length + (yardAxisHits.Length > 0 ? " 首个=" + yardAxisHits[0].name : ""), ref pass, ref fail, sb);
 
         // 15. 各门洞正前方/通道矩形无障碍物
         // 格式 (cx, cz, halfX, halfZ)
@@ -2134,7 +2654,12 @@ public static class WhiteboxBuilder
         Transform sp = root.Find("SpawnPoints/PlayerSpawn");
         bool spClear2m = true;
         Collider[] spNear = Physics.OverlapSphere(new Vector3(-11.2f, 1.0f, -24f), 1.95f, ~0, QueryTriggerInteraction.Ignore);
-        foreach (Collider c in spNear) if (c.bounds.max.y > 0.05f) spClear2m = false; // 忽略地面
+        Transform playerRootForClear = root.Find("Player");
+        foreach (Collider c in spNear)
+        {
+            if (playerRootForClear != null && (c.transform == playerRootForClear || c.transform.IsChildOf(playerRootForClear))) continue;
+            if (c.bounds.max.y > 0.05f) spClear2m = false; // 忽略地面
+        }
         bool sdOk = sd != null && Vector3.Distance(sd.position, new Vector3(-13.7f, 0, -23.6f)) < 0.001f &&
                     Mathf.Abs(Mathf.DeltaAngle(sd.eulerAngles.y, 90f)) < 0.01f && (sd.position.x - 0.45f) > -14.35f;
         bool spOk = sp != null && Vector3.Distance(sp.position, new Vector3(-11.2f, 0, -24f)) < 0.001f &&
@@ -2145,18 +2670,27 @@ public static class WhiteboxBuilder
         // 17. 电闸与可动门
         Transform br = modules.Find("Breakers");
         bool swOk = br.childCount == 3;
+        bool hazardOk = true;
         foreach (Transform b in br)
         {
             Transform h = b.Find("SwitchHandle");
             if (h == null || Mathf.Abs(h.localEulerAngles.x) > 0.01f || h.gameObject.isStatic) swOk = false;
             Transform box = b.Find("Box");
             if (box == null || !box.gameObject.isStatic) swOk = false;
+            Transform hb = b.Find("HazardBase");
+            Transform ind = b.Find("PowerIndicator");
+            int blacks = 0;
+            for (int k = 1; k <= 4; k++) if (b.Find("HazardBlack_" + k) != null) blacks++;
+            if (hb == null || hb.GetComponent<Renderer>().sharedMaterial != M("M_Hazard_Yellow") || blacks != 4) hazardOk = false;
+            if (ind == null || ind.GetComponent<Renderer>().sharedMaterial != M("M_Alarm_Red") || ind.gameObject.isStatic) hazardOk = false;
         }
         Transform bdl = modules.Find("Doors/BackDoor_Lock");
         Transform esc = modules.Find("Doors/EscapeDoor");
         Check(swOk && bdl != null && !bdl.gameObject.isStatic && esc != null && !esc.gameObject.isStatic &&
               Mathf.Abs(bdl.Find("Panel").localPosition.y - 1.4f) < 0.001f,
               "3 电闸名对/把手朝上非静态，2 可动门关闭非静态", "OK=" + swOk, ref pass, ref fail, sb);
+        Check(hazardOk, "Step3 4.7 电闸箱黄黑警示条(4黑块)+红指示灯(可转绿)齐且非静态",
+              "3箱合规=" + hazardOk, ref pass, ref fail, sb);
 
         // 18. 夜馆灯光分组（§5：DecorLights 子树 30 盏含 YardLights 4；EmergencyLights 5 盏 = 3 应急 + 2 大钟常亮壁灯，共 35 盏）
         Transform dlGroup = lighting.Find("DecorLights");
@@ -2203,7 +2737,7 @@ public static class WhiteboxBuilder
         int foreignScripts = 0;
         foreach (MonoBehaviour mb in mbs)
         {
-            if (mb == null || mb is Volume || mb is TMP_Text) continue; // 允许 URP 后处理 Volume 与 TMP 3D 文字组件
+            if (mb == null || mb is Volume || mb is TMP_Text || mb is UnityEngine.Rendering.Universal.UniversalAdditionalCameraData) continue; // 允许 URP Volume、URP 相机附加数据与 TMP 3D 文字
             if (mb.GetType().Namespace == null || !mb.GetType().Namespace.StartsWith("MidnightMuseum")) foreignScripts++;
         }
         int pickupCount = exhibits.GetComponentsInChildren<MidnightMuseum.ExhibitPickup>(true).Length;
@@ -2214,7 +2748,7 @@ public static class WhiteboxBuilder
         string[] nightMatNames = {
             "M_Stone_Light", "M_Stone_Mid", "M_Stone_Dark", "M_Stone_Cool", "M_Floor_Terrazzo", "M_Floor_Inlay",
             "M_Iron_Green", "M_Iron_Black", "M_Brass", "M_Wood_Dark", "M_Velvet_Red", "M_Paper_Cream",
-            "M_Glass_Moon", "M_Lamp_Warm", "M_Emerg_Green", "M_Alarm_Red", "M_Screen_Green", "M_Tube_Cool"
+            "M_Glass_Moon", "M_Lamp_Warm", "M_Emerg_Green", "M_Alarm_Red", "M_Screen_Green", "M_Tube_Cool", "M_Hazard_Yellow"
         };
         int nightMatOk = 0;
         foreach (string nm in nightMatNames) if (Mats.ContainsKey(nm) && Mats[nm] != null) nightMatOk++;
@@ -2230,7 +2764,7 @@ public static class WhiteboxBuilder
         foreach (Transform d in modules.Find("DecorExhibits"))
             foreach (Renderer r in d.GetComponentsInChildren<Renderer>(true))
                 if (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("M_Stone_")) exhibitColorsSafe = false;
-        Check(nightMatOk == 18 && volOk && moonGlassOk && exhibitColorsSafe && lighting.GetComponent<MidnightMuseum.NightLightingController>() != null,
+        Check(nightMatOk == 19 && volOk && moonGlassOk && exhibitColorsSafe && lighting.GetComponent<MidnightMuseum.NightLightingController>() != null,
               "18 夜馆材质齐 + Global Volume(Bloom/Vignette/ACES) + 天窗月光材质 + 26展品配色未被污染 + 断电过渡器就位",
               "夜馆材质=" + nightMatOk + "/18 VolumeOK=" + volOk + " 天窗OK=" + moonGlassOk + " 展品配色安全=" + exhibitColorsSafe, ref pass, ref fail, sb);
 
@@ -2326,6 +2860,243 @@ public static class WhiteboxBuilder
         Check(busts == 4 && paintings == 6 && ways == 2 && benches == 4 && fOk && eghColOk && gTextOk && badTmpFont == 0,
               "新增氛围道具 E4/F6/G2/H4 数量与碰撞合规（画框无碰撞且正面向室内），导览与全馆 TMP 字体材质完整",
               "E=" + busts + " F=" + paintings + " G=" + ways + " H=" + benches + " F向OK=" + fOk + " 落地碰撞OK=" + eghColOk + " 导览字OK=" + gTextOk + " 坏TMP=" + badTmpFont, ref pass, ref fail, sb);
+
+        // 23. Step 2 多立克三段式柱饰：6 柱 × 7 件，黄铜箍在柱身 2/3 高，顶板收口 y=11.35，全部无 Collider
+        Transform colDetail = env.Find("Nave_Column_Details");
+        int doricPartOk = 0, doricColOk = 0;
+        if (colDetail != null)
+        {
+            foreach (Transform g in colDetail)
+            {
+                bool hasAll = g.Find("Plinth_Lower") != null && g.Find("Plinth_Upper") != null && g.Find("Shaft") != null &&
+                              g.Find("BrassRing") != null && g.Find("Capital_Echinus") != null &&
+                              g.Find("Capital_Abacus") != null && g.Find("Capital_TopPlate") != null;
+                if (hasAll) doricPartOk++;
+                bool matOk = g.Find("Shaft").GetComponent<Renderer>().sharedMaterial == M("M_Stone_Light") &&
+                             g.Find("BrassRing").GetComponent<Renderer>().sharedMaterial == M("M_Brass");
+                Transform ring = g.Find("BrassRing");
+                float expectedRingY = 0.30f + (10.88f - 0.30f) * (2f / 3f);
+                float topY = g.Find("Capital_TopPlate").position.y + g.Find("Capital_TopPlate").localScale.y * 0.5f;
+                if (matOk && Mathf.Abs(ring.position.y - expectedRingY) < 0.002f &&
+                    Mathf.Abs(ring.localScale.y * 2f - 0.06f) < 0.001f && Mathf.Abs(topY - 11.35f) < 0.001f)
+                    doricColOk++;
+            }
+        }
+        Check(colDetail != null && colDetail.childCount == 6 && doricPartOk == 6 && doricColOk == 6 &&
+              colDetail.GetComponentsInChildren<Collider>(true).Length == 0 && colCount == 6,
+              "Step2 多立克柱饰：6 柱×7 件三段式+2/3高黄铜箍、顶平齐 11.35、去 Collider 且原柱碰撞不变",
+              "柱组=" + (colDetail == null ? 0 : colDetail.childCount) + " 7件齐=" + doricPartOk + " 尺寸材质OK=" + doricColOk, ref pass, ref fail, sb);
+
+        // 24. Step 2 墙面三段式与壁柱：材质正确、门洞踢脚/墙裙断开、全组无 Collider
+        Transform wd = env.Find("Wall_Dressing");
+        int skirtCount = 0, pilasterCount = 0, pilSizeOk = 0, skirtDoorHits = 0;
+        if (wd != null)
+        {
+            foreach (Transform r in wd.GetComponentsInChildren<Transform>(true))
+            {
+                if (r.name.StartsWith("Skirt_") || r.name.StartsWith("Dado_"))
+                {
+                    skirtCount++;
+                    Renderer sr = r.GetComponent<Renderer>();
+                    if (sr != null && sr.sharedMaterial != M("M_Stone_Dark")) skirtDoorHits++;
+                    if (sr != null)
+                    {
+                        Bounds b = sr.bounds;
+                        for (int i = 0; i < openCenters.Length; i++)
+                        {
+                            Vector3 c0 = openCenters[i], h0 = openHalf[i];
+                            if (b.max.x > c0.x - h0.x && b.min.x < c0.x + h0.x &&
+                                b.max.z > c0.z - h0.z && b.min.z < c0.z + h0.z) skirtDoorHits++;
+                        }
+                    }
+                }
+                else if (r.name.StartsWith("Pilaster_"))
+                {
+                    pilasterCount++;
+                    float wideSide = Mathf.Max(r.localScale.x, r.localScale.z);
+                    float deepSide = Mathf.Min(r.localScale.x, r.localScale.z);
+                    if (Mathf.Abs(wideSide - 0.35f) < 0.001f && Mathf.Abs(deepSide - 0.25f) < 0.001f) pilSizeOk++;
+                }
+            }
+        }
+        Check(wd != null && wd.childCount == 10 && skirtCount > 20 && skirtDoorHits == 0 &&
+              pilasterCount >= 6 && pilSizeOk == pilasterCount && wd.GetComponentsInChildren<Collider>(true).Length == 0,
+              "Step2 墙面三段式+壁柱：10 面墙裙/檐口、门洞处断开、壁柱 0.35×0.25 避让门洞与装饰、无 Collider",
+              "面=" + (wd == null ? 0 : wd.childCount) + " 墙裙件=" + skirtCount + " 违规命中=" + skirtDoorHits +
+              " 壁柱=" + pilasterCount + " 尺寸OK=" + pilSizeOk, ref pass, ref fail, sb);
+
+        // 25. Step 2 中轴波打线 + 门槛石：0.15/0.06/0.15 宽、抬升 0.002、11 块门槛石高 0.02、全部无 Collider
+        Transform fi = env.Find("Floor_Inlay_Detail");
+        Transform sW = fi != null ? fi.Find("AxisInlay_Stone_W") : null;
+        Transform sC = fi != null ? fi.Find("AxisInlay_Brass_Center") : null;
+        Transform sE = fi != null ? fi.Find("AxisInlay_Stone_E") : null;
+        int sillOk = 0;
+        if (fi != null)
+            foreach (Transform t in fi)
+                if (t.name.StartsWith("Threshold_") && Mathf.Abs(t.localScale.y - 0.02f) < 0.001f) sillOk++;
+        bool inlayOk = sW != null && sC != null && sE != null &&
+                       Mathf.Abs(sW.localScale.x - 0.15f) < 0.001f && Mathf.Abs(sC.localScale.x - 0.06f) < 0.001f &&
+                       Mathf.Abs(sE.localScale.x - 0.15f) < 0.001f &&
+                       sC.GetComponent<Renderer>().sharedMaterial == M("M_Brass") &&
+                       sW.GetComponent<Renderer>().sharedMaterial == M("M_Floor_Inlay") &&
+                       Mathf.Abs((sW.position.y - sW.localScale.y * 0.5f) - 0.022f) < 0.0005f;
+        Check(fi != null && fi.childCount == 14 && inlayOk && sillOk == 11 &&
+              fi.GetComponentsInChildren<Collider>(true).Length == 0,
+              "Step2 中轴波打线(浅石0.15+黄铜0.06抬0.002)+11 块 0.02 门槛石且无 Collider",
+              "子件=" + (fi == null ? 0 : fi.childCount) + " 波打线OK=" + inlayOk + " 门槛石OK=" + sillOk, ref pass, ref fail, sb);
+
+        // 26. Player 直接放置在出生点（非 PlayerSpawner 运行时生成）
+        Transform gsCheck = root.Find("GameSystems");
+        bool noSpawner = gsCheck != null && gsCheck.GetComponent<MidnightMuseum.PlayerSpawner>() == null;
+        Camera pCam = playerRootForClear != null ? playerRootForClear.GetComponentInChildren<Camera>(true) : null;
+        bool playerOk = playerRootForClear != null && !playerRootForClear.gameObject.isStatic &&
+                        Vector3.Distance(playerRootForClear.position, new Vector3(-11.2f, 1.0f, -24f)) < 0.01f &&
+                        Mathf.Abs(Mathf.DeltaAngle(playerRootForClear.eulerAngles.y, 62f)) < 0.01f &&
+                        pCam != null && pCam.CompareTag("MainCamera") && noSpawner;
+        Check(playerOk, "Player 已直接放置在 PlayerSpawn 上方（y=1, yaw=62），带主摄像机且场景无 PlayerSpawner",
+              "Player=" + (playerRootForClear != null) + " 无生成器=" + noSpawner + " 相机=" + (pCam != null), ref pass, ref fail, sb);
+
+        // 27. Step 2.5 门套包边无共面重叠：对中墙心、深度=墙厚+0.12、立柱内缘内收 0.02、横梁底低于门楣 0.02
+        string[] trimPaths = {
+            "Modules/EntrancePortal", "Modules/DoorFrames/DoorFrame_Left", "Modules/DoorFrames/DoorFrame_Right",
+            "Modules/DoorFrames/BackFrame", "Modules/DoorFrames/GuardFrame", "Modules/Doors/EscapeDoorFrame"
+        };
+        Vector4[] trimParams = {
+            new Vector4(0, -15, 0.4f, 4.2f), new Vector4(-9, -6, 0.4f, 3.0f), new Vector4(9, -6, 0.4f, 3.0f),
+            new Vector4(0, 9, 0.4f, 2.4f), new Vector4(-8.5f, -22.5f, 0.3f, 1.8f), new Vector4(0, 15, 0.4f, 2.0f)
+        };
+        float[] trimHeights = { 4.0f, 3.6f, 3.6f, 2.8f, 2.4f, 2.8f };
+        bool[] trimAlongZ = { false, true, true, false, true, false };
+        int trimOk = 0;
+        for (int ti = 0; ti < trimPaths.Length; ti++)
+        {
+            Transform tr = root.Find(trimPaths[ti]);
+            if (tr == null || tr.childCount != 7) continue;
+            Transform a = trimAlongZ[ti] ? tr.Find("Jamb_S") : tr.Find("Jamb_W");
+            Transform b = trimAlongZ[ti] ? tr.Find("Jamb_N") : tr.Find("Jamb_E");
+            Transform hdr = tr.Find("Header");
+            Transform cA = tr.Find("BrassTrim_A"), cB = tr.Find("BrassTrim_B"), cH = tr.Find("BrassTrim_Header"), ks = tr.Find("Keystone");
+            if (a == null || b == null || hdr == null || cA == null || cB == null || cH == null || ks == null) continue;
+            if (cA.GetComponent<Collider>() != null || cB.GetComponent<Collider>() != null ||
+                cH.GetComponent<Collider>() != null || ks.GetComponent<Collider>() != null) continue;
+            Vector4 tp = trimParams[ti];
+            float cx = tp.x, cz = tp.y, wallT = tp.z, W = tp.w, H = trimHeights[ti];
+            float expectedDepth = wallT + DoorTrimDepthExtra;
+            bool ok = Mathf.Abs((trimAlongZ[ti] ? a.localScale.x : a.localScale.z) - expectedDepth) < 0.001f &&
+                      Mathf.Abs((trimAlongZ[ti] ? a.position.x : a.position.z) - (trimAlongZ[ti] ? cx : cz)) < 0.001f &&
+                      Mathf.Abs((hdr.position.y - hdr.localScale.y * 0.5f) - (H - DoorTrimWrap)) < 0.001f &&
+                      Mathf.Abs((trimAlongZ[ti] ? hdr.localScale.z : hdr.localScale.x) - (W - 2f * DoorTrimWrap)) < 0.001f;
+            if (trimAlongZ[ti])
+                ok = ok && Mathf.Abs((a.position.z + a.localScale.z * 0.5f) - (cz - W * 0.5f + DoorTrimWrap)) < 0.001f &&
+                           Mathf.Abs((b.position.z - b.localScale.z * 0.5f) - (cz + W * 0.5f - DoorTrimWrap)) < 0.001f;
+            else
+                ok = ok && Mathf.Abs((a.position.x + a.localScale.x * 0.5f) - (cx - W * 0.5f + DoorTrimWrap)) < 0.001f &&
+                           Mathf.Abs((b.position.x - b.localScale.x * 0.5f) - (cx + W * 0.5f - DoorTrimWrap)) < 0.001f;
+            if (ok && tr.GetComponentsInChildren<Collider>(true).Length == 3) trimOk++;
+            else sb.AppendLine("  [门套异常] " + trimPaths[ti]);
+        }
+        Check(trimOk == trimPaths.Length, "Step2.5 六组门套包边对中且内缘/横梁底各错开 2cm（无共面重叠闪缩）",
+              "门套合规=" + trimOk + "/" + trimPaths.Length, ref pass, ref fail, sb);
+
+        // 28. Step 3 第一批：8 幅竖幅下横杆 + 米白罗马数字 I–VIII、逃生门 EXIT 绿牌（断电常亮）
+        Transform bnCheck = root.Find("Gallery_2F/Banners");
+        string[] romanNums = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII" };
+        Material creamMatCheck = AssetDatabase.LoadAssetAtPath<Material>(PropKitSetup.CreamMatZcoolPath);
+        Material exitMatCheck = AssetDatabase.LoadAssetAtPath<Material>(PropKitSetup.ExitMatNotoPath);
+        int romanOk = 0, bottomRodOk = 0;
+        if (bnCheck != null)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                string idx = (i + 1).ToString();
+                foreach (string side in new[] { "W", "E" })
+                {
+                    Transform rod = bnCheck.Find("BannerRodBottom_" + side + idx);
+                    if (rod != null && rod.GetComponent<Collider>() == null) bottomRodOk++;
+                    Transform rt = bnCheck.Find("BannerRoman_" + side + idx);
+                    TextMeshPro tmp = rt != null ? rt.GetComponent<TextMeshPro>() : null;
+                    if (tmp != null && tmp.text == romanNums[(side == "W" ? 0 : 4) + i] &&
+                        creamMatCheck != null && tmp.fontSharedMaterial == creamMatCheck &&
+                        !rt.gameObject.isStatic && rt.GetComponent<Collider>() == null) romanOk++;
+                }
+            }
+        }
+        Transform esCheck = root.Find("Modules/ExitSign");
+        Transform boardT = esCheck != null ? esCheck.Find("ExitSign_Board") : null;
+        Transform exitTmpT = esCheck != null ? esCheck.Find("ExitSign_TMP") : null;
+        TextMeshPro exitTmp = exitTmpT != null ? exitTmpT.GetComponent<TextMeshPro>() : null;
+        bool exitOk = boardT != null && boardT.GetComponent<Renderer>() != null &&
+                      boardT.GetComponent<Renderer>().sharedMaterial == M("M_Emerg_Green") &&
+                      boardT.GetComponent<Collider>() == null &&
+                      exitTmp != null && exitTmp.text == "EXIT" &&
+                      exitMatCheck != null && exitTmp.fontSharedMaterial == exitMatCheck &&
+                      !exitTmpT.gameObject.isStatic && exitTmpT.GetComponent<Collider>() == null;
+        Check(romanOk == 8 && bottomRodOk == 8 && exitOk,
+              "Step3 第一批：8 幅罗马数字 I–VIII 米白 TMP + 16 根黄铜横杆 + EXIT 绿牌（常亮）",
+              "罗马数字=" + romanOk + "/8 下横杆=" + bottomRodOk + "/8 EXIT牌=" + exitOk, ref pass, ref fail, sb);
+
+        // 29. Step3 4.2 天窗铁黑钢窗棂网格：3 跨×3 纵梁 + 8 横梁，M_Iron_Black，无 Collider
+        Transform mullionsCheck = env.Find("Skylight/Skylight_Mullions");
+        int longCount = CountChildrenByPrefix(mullionsCheck, "Mullion_Long_");
+        int crossCount = CountChildrenByPrefix(mullionsCheck, "Mullion_Cross_");
+        bool mullionMatOk = mullionsCheck != null;
+        if (mullionsCheck != null)
+            foreach (Renderer r in mullionsCheck.GetComponentsInChildren<Renderer>(true))
+                if (r.sharedMaterial != M("M_Iron_Black")) mullionMatOk = false;
+        Check(mullionsCheck != null && longCount == 9 && crossCount == 8 && mullionMatOk &&
+              mullionsCheck.GetComponentsInChildren<Collider>(true).Length == 0,
+              "Step3 天窗钢窗棂：3 跨×3 纵梁 + 8 横梁，M_Iron_Black 无 Collider",
+              "纵梁=" + longCount + " 横梁=" + crossCount + " 材质OK=" + mullionMatOk, ref pass, ref fail, sb);
+
+        // 30. Step3 4.3 中庭侧墙 5+5 假拱廊：每拱廊 14 件，避让壁柱，无 Collider
+        Transform arcadesCheck = env.Find("False_Arcades");
+        int arcadeCount = 0, arcadePartOk = 0;
+        bool arcadeOk = arcadesCheck != null;
+        if (arcadesCheck != null)
+        {
+            foreach (Transform a in arcadesCheck)
+            {
+                if (!a.name.StartsWith("Arcade_")) continue;
+                arcadeCount++;
+                string tag = a.name.Substring(7);
+                if (a.childCount == 20 && a.Find("ArchFill_" + tag + "_12") != null) arcadePartOk++;
+                Transform recT = a.Find("Recess_" + tag);
+                Renderer rec = recT != null ? recT.GetComponent<Renderer>() : null;
+                if (rec == null || rec.sharedMaterial != M("M_Stone_Dark")) arcadeOk = false;
+                if (recT != null && Mathf.Abs(Mathf.Abs(recT.position.x) - 8.79f) > 0.03f) arcadeOk = false;
+                float zMin = a.position.z - 1.28f, zMax = a.position.z + 1.28f;
+                string sideName = a.name[7] == 'W' ? "Atrium_West" : "Atrium_East";
+                Transform wdFace = env.Find("Wall_Dressing/" + sideName);
+                if (wdFace != null)
+                    foreach (Transform p in wdFace)
+                        if (p.name.StartsWith("Pilaster_") && zMax > p.position.z - 0.35f && zMin < p.position.z + 0.35f)
+                            arcadeOk = false;
+            }
+        }
+        Check(arcadesCheck != null && arcadeCount == 10 && arcadePartOk == 10 && arcadeOk &&
+              arcadesCheck.GetComponentsInChildren<Collider>(true).Length == 0,
+              "Step3 假拱廊：东西侧墙各 5 个（每拱廊 20 件，半圆拱洞填实），深 0.08 框+0.02 凹面，避让壁柱无 Collider",
+              "拱廊=" + arcadeCount + " 子件齐=" + arcadePartOk + " 避让/材质OK=" + arcadeOk, ref pass, ref fail, sb);
+
+        // 31. Step3 4.4 回廊板底深色阴影带：4 块 M_Stone_Dark，顶面嵌入板底、四周内缩，无 Collider
+        Transform shadowsCheck = gallery.Find("Slab_ShadowBands");
+        Transform slabsT = gallery.Find("Slabs");
+        int shadowOk = 0;
+        if (shadowsCheck != null && slabsT != null)
+            foreach (Transform s in shadowsCheck)
+            {
+                Renderer sr = s.GetComponent<Renderer>();
+                Transform slab = slabsT.Find(s.name.Replace("Shadow_", ""));
+                if (sr == null || slab == null) continue;
+                float bandTop = s.position.y + s.localScale.y * 0.5f;
+                float slabBottom = slab.position.y - slab.localScale.y * 0.5f;
+                if (sr.sharedMaterial == M("M_Stone_Dark") && bandTop > slabBottom &&
+                    bandTop < slabBottom + 0.03f && s.localScale.x < slab.localScale.x) shadowOk++;
+            }
+        Check(shadowsCheck != null && shadowsCheck.childCount == 4 && shadowOk == 4 &&
+              shadowsCheck.GetComponentsInChildren<Collider>(true).Length == 0,
+              "Step3 回廊板底阴影带：4 块 M_Stone_Dark 顶面嵌入板底且四周内缩，无 Collider",
+              "合规=" + shadowOk + "/4", ref pass, ref fail, sb);
 
         Debug.Log("[WhiteboxBuilder][自检] 总计: PASS=" + pass + " FAIL=" + fail);
 

@@ -27,6 +27,8 @@ namespace MidnightMuseum.EditorTools
         public const string InkMatDir = "Assets/Materials/Props";
         public const string InkMatZcoolPath = "Assets/Materials/Props/M_TMP_Zcool_Ink.mat";
         public const string InkMatNotoPath = "Assets/Materials/Props/M_TMP_Noto_Ink.mat";
+        public const string CreamMatZcoolPath = "Assets/Materials/Props/M_TMP_Zcool_Cream.mat";
+        public const string ExitMatNotoPath = "Assets/Materials/Props/M_TMP_Noto_ExitWhite.mat";
 
         public static readonly string[] PropNames =
         {
@@ -318,9 +320,35 @@ namespace MidnightMuseum.EditorTools
         }
 
         /// <summary>
-        /// 对已有 TMP 组件按固定 sizeDelta 实测首选尺寸反算精确 fontSize（关闭 AutoSize，避免运行时从 fontSizeMax 起跳）。
+        /// 浅色字独立材质资产（米白罗马数字 / EXIT 白色发光字），不复用深墨 _FaceColor，也不依赖逐实例 tmp.color。
         /// </summary>
-        public static void SetTmpTextFitted(TextMeshPro tmp, string text, Vector2 rectSize)
+        public static Material GetLightInkMaterial(bool zcool, Color faceColor, string path)
+        {
+            TMP_FontAsset fa = zcool ? GetZcoolFont() : GetNotoFont();
+            if (fa == null) return null;
+            // 预烘罗马数字与 EXIT 字母，避免动态图集缺字
+            try { fa.TryAddCharacters("IVXEXIT"); } catch { }
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(fa.material);
+                mat.name = Path.GetFileNameWithoutExtension(path);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = fa.material.shader;
+            mat.SetColor("_FaceColor", faceColor);
+            if (fa.atlasTextures != null && fa.atlasTextures.Length > 0 && fa.atlasTextures[0] != null)
+                mat.SetTexture("_MainTex", fa.atlasTextures[0]);
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>
+        /// 对已有 TMP 组件按固定 sizeDelta 实测首选尺寸反算精确 fontSize（关闭 AutoSize，避免运行时从 fontSizeMax 起跳）。
+        /// overrideMat 非空时使用独立浅色/发光字材质，否则沿用默认深墨材质。
+        /// </summary>
+        public static void SetTmpTextFitted(TextMeshPro tmp, string text, Vector2 rectSize, Material overrideMat = null)
         {
             if (tmp == null) return;
             tmp.enableAutoSizing = false;
@@ -336,8 +364,8 @@ namespace MidnightMuseum.EditorTools
             {
                 tmp.fontSize = Mathf.Min(rectSize.y * 0.5f, 1.2f);
             }
-            tmp.color = new Color(0.13f, 0.11f, 0.09f, 1f);
-            tmp.fontSharedMaterial = GetInkMaterial(tmp.font != null && tmp.font == GetZcoolFont());
+            tmp.color = overrideMat != null ? Color.white : new Color(0.13f, 0.11f, 0.09f, 1f);
+            tmp.fontSharedMaterial = overrideMat != null ? overrideMat : GetInkMaterial(tmp.font != null && tmp.font == GetZcoolFont());
             tmp.rectTransform.sizeDelta = rectSize;
             try { tmp.ForceMeshUpdate(true, true); } catch { }
         }
@@ -347,7 +375,7 @@ namespace MidnightMuseum.EditorTools
         /// </summary>
         public static TextMeshPro AddTmp3D(Transform parent, string name, string text, Vector3 localPos,
             Vector3 localEuler, Vector3 localScale, Vector2 rectSize, TMP_FontAsset fontAsset, Color color,
-            float fontSizeMin, float fontSizeMax, bool enableWrapping)
+            float fontSizeMin, float fontSizeMax, bool enableWrapping, Material overrideMat = null)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -371,7 +399,7 @@ namespace MidnightMuseum.EditorTools
                 tr.receiveShadows = false;
             }
 
-            SetTmpTextFitted(tmp, text, rectSize);
+            SetTmpTextFitted(tmp, text, rectSize, overrideMat);
             return tmp;
         }
     }

@@ -16,6 +16,11 @@ namespace MidnightMuseum
         [Header("FX")]
         public Material sparkMaterial;
 
+        [Header("Indicator (红=正常供电 / 绿=应急供电)")]
+        public Renderer indicatorRenderer;
+        public Material indicatorNormal;
+        public Material indicatorEmergency;
+
         private Transform _handle;
         private Vector3 _handleInitPos;
         private Quaternion _handleInitRot;
@@ -34,6 +39,30 @@ namespace MidnightMuseum
         private void Awake()
         {
             CacheHandle();
+            CacheIndicator();
+            SetIndicator(pulled);
+        }
+
+        private void CacheIndicator()
+        {
+            if (indicatorRenderer != null) return;
+            Transform t = transform.Find("PowerIndicator");
+            if (t != null) indicatorRenderer = t.GetComponent<Renderer>();
+        }
+
+        /// <summary>切换电闸箱顶部指示灯：绿=应急供电（本闸已拉下或总闸断电），红=正常供电。</summary>
+        public void SetIndicator(bool green)
+        {
+            CacheIndicator();
+            if (indicatorRenderer == null) return;
+            Material target = green ? indicatorEmergency : indicatorNormal;
+            if (target != null) indicatorRenderer.sharedMaterial = target;
+        }
+
+        public static void RefreshAllIndicators(bool emergency)
+        {
+            foreach (PowerSwitch sw in FindObjectsOfType<PowerSwitch>(true))
+                if (sw != null) sw.SetIndicator(emergency || sw.pulled);
         }
 
         private void CacheHandle()
@@ -77,16 +106,18 @@ namespace MidnightMuseum
             if (isMainBreaker)
             {
                 if (escapeDoor != null) escapeDoor.UnlockAndOpen();
-                ApplyEmergencyLighting(true);
+                ApplyEmergencyLighting(true); // 内含 RefreshAllIndicators(true)：三个电闸指示灯全部转绿
                 MuseumGameState.RaiseToast("总闸已拉下：员工逃生门开启，馆内转入应急照明！");
             }
             else if (bothSubOn)
             {
                 if (backDoor != null) backDoor.UnlockAndOpen();
+                RefreshAllIndicators(false);
                 MuseumGameState.RaiseToast("左、右分闸均已拉下：后台门锁解除，通道打开！");
             }
             else
             {
+                RefreshAllIndicators(false);
                 MuseumGameState.RaiseToast("分闸已接通（还需拉下另一侧分闸才能解锁后台门）");
             }
         }
@@ -129,6 +160,7 @@ namespace MidnightMuseum
             foreach (PowerSwitch sw in FindObjectsOfType<PowerSwitch>(true))
                 if (sw != null && sw.pulled) { anyPulled = true; break; }
             if (!anyPulled) ApplyEmergencyLighting(false, true);
+            else RefreshAllIndicators(false);
         }
 
         /// <summary>总闸拉下后关闭馆内装饰照明（保留广场微光与应急灯），主月光压暗，1 秒内平滑过渡。</summary>
@@ -141,6 +173,7 @@ namespace MidnightMuseum
         {
             NightLightingController ctrl = NightLightingController.EnsureInstance();
             if (ctrl != null) ctrl.SetBlackout(blackout, instant);
+            RefreshAllIndicators(blackout);
         }
 
         private static PowerSwitch FindSwitch(string objName)

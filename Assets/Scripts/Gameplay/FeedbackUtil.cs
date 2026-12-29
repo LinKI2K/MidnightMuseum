@@ -102,8 +102,10 @@ namespace MidnightMuseum
             GameObject go = new GameObject(confetti ? "FX_PickupConfetti" : "FX_SwitchSpark");
             go.transform.position = worldPos;
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             ParticleSystem.MainModule main = ps.main;
+            main.playOnAwake = false;
             main.duration = 1.0f;
             main.loop = false;
             main.startLifetime = confetti ? new ParticleSystem.MinMaxCurve(0.9f, 1.5f) : new ParticleSystem.MinMaxCurve(0.25f, 0.5f);

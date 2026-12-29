@@ -431,6 +431,10 @@ namespace MidnightMuseum.EditorTools
                 sw.isMainBreaker = (i == 2);
                 sw.pulled = false;
                 sw.sparkMaterial = spark;
+                sw.indicatorRenderer = t.Find("PowerIndicator") != null ? t.Find("PowerIndicator").GetComponent<Renderer>() : null;
+                sw.indicatorNormal = AssetDatabase.LoadAssetAtPath<Material>(WhiteboxMatDir + "/M_Alarm_Red.mat");
+                sw.indicatorEmergency = AssetDatabase.LoadAssetAtPath<Material>(WhiteboxMatDir + "/M_Emerg_Green.mat");
+                sw.SetIndicator(false);
             }
 
             SetupDoor(FindDeep(venueT, "BackDoor_Lock"), true);
@@ -491,10 +495,29 @@ namespace MidnightMuseum.EditorTools
             gs.transform.localPosition = Vector3.zero;
             gs.isStatic = false;
 
-            PlayerSpawner spawner = gs.AddComponent<PlayerSpawner>();
-            spawner.playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            // 直接放置 Player 预制体实例到出生点（不再挂 PlayerSpawner 运行时生成器）
             Transform sp = venueT.Find("SpawnPoints/PlayerSpawn");
-            spawner.spawnPoint = sp;
+            Vector3 footPos = sp != null ? sp.position : new Vector3(-11.2f, 0f, -24f);
+            Quaternion rot = Quaternion.Euler(0f, sp != null ? sp.eulerAngles.y : 62f, 0f);
+            GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            if (playerPrefab != null)
+            {
+                float halfHeight = 1f;
+                CharacterController pcc = playerPrefab.GetComponent<CharacterController>();
+                if (pcc != null) halfHeight = pcc.height * 0.5f + pcc.center.y;
+                GameObject playerGo = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, venueT);
+                playerGo.name = "Player";
+                playerGo.transform.SetPositionAndRotation(footPos + Vector3.up * halfHeight, rot);
+                playerGo.transform.localScale = Vector3.one;
+                SetStaticRecursive(playerGo, false);
+
+                FirstPersonController fpc = playerGo.GetComponent<FirstPersonController>();
+                if (fpc != null && fpc.cameraTransform == null)
+                {
+                    Camera cam = playerGo.GetComponentInChildren<Camera>(true);
+                    if (cam != null) fpc.cameraTransform = cam.transform;
+                }
+            }
 
             MuseumGameState state = gs.AddComponent<MuseumGameState>();
             state.totalExhibits = 6;
