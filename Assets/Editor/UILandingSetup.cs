@@ -207,8 +207,9 @@ public static class UILandingSetup
         logoSr.sortingOrder = 0;
         EditorUtility.SetDirty(logo);
 
-        GameObject textTitle = FindInScene(scene, "Nameplate_Title/FacePivot/Text_Title").gameObject;
-        textTitle.SetActive(false);
+        // 标题可能已替换为 Title_Logo（Text_Title 不存在），仅在仍存在时隐藏
+        GameObject textTitle = FindOptional(scene, "Nameplate_Title/FacePivot/Text_Title");
+        if (textTitle != null) textTitle.SetActive(false);
 
         // Step 6 图鉴 6 图标
         Transform gallery = FindInScene(scene, "Panel_Gallery").transform;
@@ -231,13 +232,16 @@ public static class UILandingSetup
         }
 
         // Step 7 字体（同时赋 font.material，保持原颜色/字号/字距/旋转）
-        SetFont(textTitle.GetComponent<TextMesh>(), fTitle);
+        if (textTitle != null) SetFont(textTitle.GetComponent<TextMesh>(), fTitle);
         SetFont(FindInScene(scene, "Panel_Gallery/Header").GetComponent<TextMesh>(), fTitle);
         SetFont(FindInScene(scene, "Panel_Settings/Header").GetComponent<TextMesh>(), fTitle);
 
-        SetFont(FindInScene(scene, "Paper_StartGame/Text_Label").GetComponent<TextMesh>(), fBody);
-        SetFont(FindInScene(scene, "Paper_Gallery/Text_Label").GetComponent<TextMesh>(), fBody);
-        SetFont(FindInScene(scene, "Paper_Settings/Text_Label").GetComponent<TextMesh>(), fBody);
+        // 纸片标签可能已替换为 Label_Logo（Text_Label 不存在），仅对仍存在的旧文字设字体
+        foreach (string labelPath in new[] { "Paper_StartGame/Text_Label", "Paper_Gallery/Text_Label", "Paper_Settings/Text_Label" })
+        {
+            GameObject labelGo = FindOptional(scene, labelPath);
+            if (labelGo != null) SetFont(labelGo.GetComponent<TextMesh>(), fBody);
+        }
 
         for (int i = 1; i <= 6; i++)
             SetFont(FindInScene(scene, "Panel_Gallery/Entry_" + i).GetComponent<TextMesh>(), fBody);
@@ -293,6 +297,24 @@ public static class UILandingSetup
         if (mr != null) mr.sharedMaterial = font.material;
         EditorUtility.SetDirty(tm);
         if (mr != null) EditorUtility.SetDirty(mr);
+    }
+
+    private static GameObject FindOptional(Scene scene, string path)
+    {
+        string[] parts = path.Split('/');
+        GameObject cur = null;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            if (root.name == parts[0]) { cur = root; break; }
+        }
+        if (cur == null) return null;
+        for (int i = 1; i < parts.Length; i++)
+        {
+            Transform next = cur.transform.Find(parts[i]);
+            if (next == null) return null;
+            cur = next.gameObject;
+        }
+        return cur;
     }
 
     private static GameObject FindInScene(Scene scene, string path)

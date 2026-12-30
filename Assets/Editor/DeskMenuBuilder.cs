@@ -199,8 +199,26 @@ public static class DeskMenuBuilder
         RemoveCollider(Cube(facePivot.transform, "Face", Vector3.zero,
             new Vector3(1.45f, 0.34f, 0.04f), mats["PaperAccent"]));
 
-        AddTextMesh(facePivot.transform, "Text_Title", "午夜跑路博物馆", 50, 0.032f, mats["Ink"].color,
-            new Vector3(0f, 0f, 0.026f), new Vector3(0f, 180f, 0f), TextAlignment.Center);
+        // 标题使用美术字 Logo（Sprite 导入，PPU 256 → 1024x256 贴图为 4x1 世界单位）
+        Sprite logoSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/StartScene/Logo/UI_Title_Logo.png");
+        if (logoSprite != null)
+        {
+            GameObject logo = new GameObject("Title_Logo");
+            logo.transform.SetParent(facePivot.transform, false);
+            // 相机在 +Z 侧看向 -Z，绕 Y 转 180° 使文字不左右镜像
+            logo.transform.localPosition = new Vector3(0f, 0f, 0.028f);
+            logo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            logo.transform.localScale = new Vector3(0.37f, 0.37f, 1f);
+            SpriteRenderer sr = logo.AddComponent<SpriteRenderer>();
+            sr.sprite = logoSprite;
+            sr.sortingOrder = 0;
+        }
+        else
+        {
+            // 兜底：Logo 缺失时仍保留原来的纯文字标题
+            AddTextMesh(facePivot.transform, "Text_Title", "午夜跑路博物馆", 50, 0.032f, mats["Ink"].color,
+                new Vector3(0f, 0f, 0.026f), new Vector3(0f, 180f, 0f), TextAlignment.Center);
+        }
         return plate;
     }
 
@@ -295,8 +313,44 @@ public static class DeskMenuBuilder
                 new Vector3(0.12f, 0.003f, 0.05f), textMat));
         }
 
-        AddTextMesh(go.transform, "Text_Label", caption, fontSize, 0.022f, textMat.color,
-            new Vector3(0f, 0.008f, 0f), new Vector3(90f, 180f, 0f), TextAlignment.Center);
+        // 纸片标签优先使用美术字 Logo（与 LabelLogoSetup 的缩放/偏移保持一致），缺图时回退纯文字
+        Sprite labelSprite = null;
+        float logoScale = 0f;
+        Vector3 logoOffset = new Vector3(0f, 0.008f, 0f);
+        switch (action)
+        {
+            case PaperButton.PaperAction.StartGame:
+                labelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/StartScene/Logo/UI_Label_StartGame.png");
+                logoScale = 0.049f;
+                logoOffset = new Vector3(0f, 0.008f, 0f);
+                break;
+            case PaperButton.PaperAction.Gallery:
+                labelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/StartScene/Logo/UI_Label_Gallery.png");
+                logoScale = 0.0388f;
+                logoOffset = new Vector3(0.021f, 0.008f, -0.032f);
+                break;
+            case PaperButton.PaperAction.Settings:
+                labelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/StartScene/Logo/UI_Label_Settings.png");
+                logoScale = 0.0385f;
+                logoOffset = new Vector3(-0.013f, 0.008f, -0.033f);
+                break;
+        }
+        if (labelSprite != null)
+        {
+            GameObject label = new GameObject("Label_Logo");
+            label.transform.SetParent(go.transform, false);
+            label.transform.localPosition = logoOffset;
+            label.transform.localRotation = Quaternion.Euler(90f, 180f, 0f);
+            label.transform.localScale = new Vector3(logoScale, logoScale, 1f);
+            SpriteRenderer lsr = label.AddComponent<SpriteRenderer>();
+            lsr.sprite = labelSprite;
+            lsr.sortingOrder = 0;
+        }
+        else
+        {
+            AddTextMesh(go.transform, "Text_Label", caption, fontSize, 0.022f, textMat.color,
+                new Vector3(0f, 0.008f, 0f), new Vector3(90f, 180f, 0f), TextAlignment.Center);
+        }
 
         PaperButton btn = go.AddComponent<PaperButton>();
         btn.action = action;
