@@ -6,14 +6,17 @@ namespace MidnightMuseum
 {
     /// <summary>
     /// 在前厅生成 3 个假奶蛋（真假道具玩法）：真奶蛋仍在后台 Exhibit_06_NaiDan (-3.5,0.45,11.5) 位置不动。
-    /// 假身 = 假展台 + 克隆的奶蛋模型（灰度 0.62 预览色）+ 无灯柱 / 无展牌 / 无围栏。
+    /// 假身 = 与真奶蛋完全一致的模型（原材质原色，不灰化、不加底座），无灯柱 / 无展牌 / 无围栏，悬在与真身相同的 0.45m 高度。
+    /// 识别点只剩：没有灯柱展牌围栏、位置在房间里不是正式展位。
     /// 生成点按候选表顺序挑前 3 个净空点，落点前做 0.62m 半径 OverlapSphere 净空检查，被占则顺延到下一个候选。
     /// 运行时自建，不改场景文件。
-    /// v_effects：FindPedestalMaterial 改为遍历子 Renderer、跳过 TextMeshPro 字体材质，避免取到铭牌字色。
     /// </summary>
     public static class FakeNaiDanSpawner
     {
         public const int FakeCount = 3;
+
+        /// <summary>真奶蛋根节点离地高度（Exhibit_06_NaiDan y=0.45），假身保持同高。</summary>
+        private const float RealEggHeight = 0.45f;
 
         // 候选点（前厅：左北房 / 右北房 / 右外大房 / 左南房 / 中庭），取前 3 个净空点
         private static readonly Vector3[] Candidates =
@@ -54,7 +57,6 @@ namespace MidnightMuseum
                 return;
             }
 
-            Material pedMat = FindPedestalMaterial();
             Material confettiMat = null;
             ExhibitPickup realPickup = exhibit.GetComponent<ExhibitPickup>();
             if (realPickup != null) confettiMat = realPickup.confettiMaterial;
@@ -69,7 +71,7 @@ namespace MidnightMuseum
                     continue;
                 }
                 placed++;
-                FakeNaiDanPickup p = CreateFake(pos, srcModel, placed, pedMat, confettiMat);
+                FakeNaiDanPickup p = CreateFake(pos, srcModel, placed, confettiMat);
                 Spawned.Add(p);
                 Debug.Log("[FakeNaiDanSpawner]   FakeNaiDan_0" + placed + " 位置 (" + pos.x + ", " + pos.y + ", " + pos.z + ")");
             }
@@ -86,73 +88,27 @@ namespace MidnightMuseum
                 if (Spawned[i] != null) Spawned[i].ResetPickup();
         }
 
-        private static FakeNaiDanPickup CreateFake(Vector3 pos, Transform srcModel, int index,
-            Material pedMat, Material confettiMat)
+        private static FakeNaiDanPickup CreateFake(Vector3 pos, Transform srcModel, int index, Material confettiMat)
         {
             GameObject root = new GameObject("FakeNaiDan_0" + index);
-            root.transform.position = pos;
+            root.transform.position = pos + Vector3.up * RealEggHeight; // 与真奶蛋同高
 
-            // 假展台：0.9m 立方，沿用真展台材质；不挂灯柱 / 展牌 / 围栏
-            GameObject ped = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ped.name = "FakePedestal";
-            Collider pedCol = ped.GetComponent<Collider>();
-            if (pedCol != null) Object.Destroy(pedCol);
-            ped.transform.SetParent(root.transform, false);
-            ped.transform.localPosition = new Vector3(0f, 0.45f, 0f);
-            ped.transform.localScale = new Vector3(0.9f, 0.9f, 0.9f);
-            if (pedMat != null) ped.GetComponent<Renderer>().sharedMaterial = pedMat;
-
-            // 克隆奶蛋模型，放到展台顶 y=0.9
+            // 外观与真奶蛋完全一致：整只克隆，不灰化、不加底座
             GameObject model = Object.Instantiate(srcModel.gameObject, root.transform);
             model.name = "Model";
             model.SetActive(true);
-            model.transform.localPosition = new Vector3(srcModel.localPosition.x, 0.9f + srcModel.localPosition.y, srcModel.localPosition.z);
+            model.transform.localPosition = srcModel.localPosition;
             model.transform.localRotation = srcModel.localRotation;
             model.transform.localScale = srcModel.localScale;
-            GreyOut(model);
 
-            // 根碰撞体：保证准星射线能命中并向上找到 FakeNaiDanPickup
+            // 根碰撞体：保证准星射线能命中并向上找到 FakeNaiDanPickup（覆盖地面到 0.9m 高度）
             BoxCollider bc = root.AddComponent<BoxCollider>();
-            bc.center = new Vector3(0f, 0.8f, 0f);
-            bc.size = new Vector3(0.9f, 1.6f, 0.9f);
+            bc.center = Vector3.zero;
+            bc.size = new Vector3(0.6f, 0.9f, 0.6f);
 
             FakeNaiDanPickup p = root.AddComponent<FakeNaiDanPickup>();
             p.confettiMaterial = confettiMat;
             return p;
-        }
-
-        private static void GreyOut(GameObject go)
-        {
-            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
-            Color gray = new Color(0.62f, 0.64f, 0.62f, 1f);
-            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
-            {
-                Material mat = r.sharedMaterial;
-                if (mat == null) continue;
-                r.GetPropertyBlock(mpb);
-                if (mat.HasProperty("_BaseColor")) mpb.SetColor("_BaseColor", gray);
-                else if (mat.HasProperty("_Color")) mpb.SetColor("_Color", gray);
-                r.SetPropertyBlock(mpb);
-            }
-        }
-
-        private static Material FindPedestalMaterial()
-        {
-            string[] names = { "Pedestal_06", "Pedestal_01" };
-            for (int i = 0; i < names.Length; i++)
-            {
-                GameObject go = GameObject.Find(names[i]);
-                if (go == null) continue;
-                foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
-                {
-                    Material mat = r.sharedMaterial;
-                    if (mat == null || mat.shader == null) continue;
-                    string sh = mat.shader.name;
-                    if (sh.Contains("TextMeshPro") || sh.Contains("TMP")) continue;              // 跳过铭牌字体材质
-                    if (mat.HasProperty("_BaseColor") || mat.HasProperty("_Color")) return mat;   // 台身素体材质
-                }
-            }
-            return null; // 找不到时假展台保留 CreatePrimitive 默认白材质
         }
 
         private static bool IsClear(Vector3 pos)

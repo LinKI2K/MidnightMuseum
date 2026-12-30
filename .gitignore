@@ -56,3 +56,7 @@ crashlytics-build.properties
 # WorkBuddy local tool data
 .workbuddy/
 *.miora
+
+# 本地脚本备份（回滚用，不入库）
+*.bak
+*.bak.meta
