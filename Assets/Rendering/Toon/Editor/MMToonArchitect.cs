@@ -62,15 +62,15 @@ namespace MidnightMuseum.Rendering.Editor
             ConfigureCharacterMaterial(sceneMat, true);
 
             Material painterMat = EnsureMaterial(Root + "/Materials/MM_Painterly.mat", painterShader);
-            painterMat.SetFloat("_KuwaharaRadius", 2f);
+            painterMat.SetFloat("_KuwaharaRadius", 1f);
             painterMat.SetFloat("_PosterizeLevels", 8f);
             painterMat.SetFloat("_PosterizeAmount", 0.25f);
             painterMat.SetColor("_ShadowTint", new Color(0.141f, 0.196f, 0.290f, 1f));
             painterMat.SetFloat("_ShadowTintAmount", 0.2f);
             painterMat.SetFloat("_LineThickness", 1.8f);
             painterMat.SetFloat("_DepthFalloff", 45f);
-            painterMat.SetFloat("_DepthThreshold", 0.02f);
-            painterMat.SetFloat("_NormalThreshold", 0.9f);
+            painterMat.SetFloat("_DepthThreshold", 0.08f);
+            painterMat.SetFloat("_NormalThreshold", 1.4f);
             painterMat.SetFloat("_UseNormals", 1f);
             painterMat.SetVector("_MM_TexelSize", new Vector4(1f / 1280f, 1f / 720f, 1280f, 720f));
             painterMat.SetColor("_LineColor", new Color(0.165f, 0.137f, 0.125f, 0.85f));

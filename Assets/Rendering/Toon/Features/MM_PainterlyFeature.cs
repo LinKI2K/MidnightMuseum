@@ -23,11 +23,11 @@ namespace MidnightMuseum.Rendering
 
             [Range(0.5f, 4f)] public float lineThickness = 1.8f;
             [Range(10f, 100f)] public float depthFalloff = 45f;
-            [Range(0.002f, 0.1f)] public float depthThreshold = 0.02f;
-            [Range(0.2f, 4.0f)] public float normalThreshold = 0.9f;
+            [Range(0.002f, 0.1f)] public float depthThreshold = 0.08f;
+            [Range(0.2f, 4.0f)] public float normalThreshold = 1.4f;
             public Color lineColor = new Color(0.165f, 0.137f, 0.125f, 0.85f);
 
-            [Range(1, 3)] public int kuwaharaRadius = 2;
+            [Range(1, 3)] public int kuwaharaRadius = 1;
             [Range(2, 16)] public float posterizeLevels = 8f;
             [Range(0, 0.5f)] public float posterizeAmount = 0.25f;
             public Color shadowTint = new Color(0.141f, 0.196f, 0.290f, 1f);

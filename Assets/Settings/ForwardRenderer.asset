@@ -84,10 +84,10 @@ MonoBehaviour:
     evt: 550
     lineThickness: 1.8
     depthFalloff: 45
-    depthThreshold: 0.02
-    normalThreshold: 0.9
+    depthThreshold: 0.08
+    normalThreshold: 1.4
     lineColor: {r: 0.165, g: 0.137, b: 0.125, a: 0.85}
-    kuwaharaRadius: 2
+    kuwaharaRadius: 1
     posterizeLevels: 8
     posterizeAmount: 0.25
     shadowTint: {r: 0.141, g: 0.196, b: 0.29, a: 1}

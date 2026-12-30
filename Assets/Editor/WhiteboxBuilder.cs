@@ -22,7 +22,7 @@ public static class WhiteboxBuilder
     private const string PrefabDir = "Assets/Prefabs/Whitebox";
     private const string MenuPath = "Tools/午夜跑路博物馆/生成场馆白盒v3.2";
     private const string VersionKey = "MM_WhiteboxVersion";
-    private const int BuildVersion = 28;
+    private const int BuildVersion = 30; // v30：吊灯改朝下宽角射灯（平方衰减补偿）+ 托底/环境光加亮，地面亮起来
 
     // 大钟修正：整体上移避开二层回廊（栏杆顶 y=6.10），刻度收进表盘内（表盘半径 1.075）
     private const float ClockCenterY = 8.55f;
@@ -50,22 +50,13 @@ public static class WhiteboxBuilder
         // MainMenuBuilder(UGUI 旧菜单) 恒为 4 禁止自动重建，DeskMenuBuilder(桌面菜单) 与本标记同步
         EditorPrefs.SetInt("MM_DeskMenuVersion", 9);
         EditorPrefs.SetInt("MM_MenuBuilderVersion", 4);
-        if (EditorPrefs.GetInt(VersionKey, 0) < BuildVersion)
-        {
-            EditorApplication.update -= OnEditorUpdate;
-            EditorApplication.update += OnEditorUpdate;
-        }
+        // 2026-12-30 起脚本冻结：场景里存在手动摆放的模型，一切以场景为准。
+        // 不再检查版本、不再提示"版本落后"，彻底静默；重建入口也已注释禁用（见 Build 上方）。
+        // 如需恢复版本提示/重建能力，从本文件搜索"冻结"找回注释掉的代码。
     }
 
-    private static void OnEditorUpdate()
-    {
-        if (_building || EditorApplication.isPlayingOrWillChangePlaymode) return;
-        EditorApplication.update -= OnEditorUpdate;
-        if (EditorPrefs.GetInt(VersionKey, 0) >= BuildVersion) return;
-        Build();
-    }
-
-    [MenuItem(MenuPath)]
+    // 冻结：重建菜单已注释禁用，防止误点覆盖手动摆放。恢复时取消下行注释即可。
+    // [MenuItem(MenuPath)]
     public static void Build()
     {
         if (_building) return;
@@ -1060,18 +1051,8 @@ public static class WhiteboxBuilder
         GameObject b2 = Cube(fg, "Runner_Border_E", new Vector3(0.93f, 0.015f, -3.05f), new Vector3(0.06f, 0.03f, 23.1f), wood, true);
         RemoveCollider(c2); RemoveCollider(b1); RemoveCollider(b2);
 
-        // 前广场引导线（横段 + 纵段 + 边条 + 2 分缝，全部去 Collider）
-        GameObject[] yardRuns = {
-            Cube(fg, "Runner_Yard_E", new Vector3(-4.6f, 0.01f, -22.5f), new Vector3(7.9f, 0.02f, 1.4f), dark, true),
-            Cube(fg, "Runner_Yard_E_Border_S", new Vector3(-4.6f, 0.015f, -23.23f), new Vector3(7.9f, 0.03f, 0.06f), wood, true),
-            Cube(fg, "Runner_Yard_E_Border_N", new Vector3(-4.6f, 0.015f, -21.77f), new Vector3(7.9f, 0.03f, 0.06f), wood, true),
-            Cube(fg, "Runner_Yard_N", new Vector3(0, 0.01f, -18.85f), new Vector3(1.8f, 0.02f, 7.3f), dark, true),
-            Cube(fg, "Runner_Yard_N_Border_W", new Vector3(-0.93f, 0.015f, -18.85f), new Vector3(0.06f, 0.03f, 7.3f), wood, true),
-            Cube(fg, "Runner_Yard_N_Border_E", new Vector3(0.93f, 0.015f, -18.85f), new Vector3(0.06f, 0.03f, 7.3f), wood, true),
-            Cube(fg, "YardJoint_1", new Vector3(0, 0.005f, -21.4f), new Vector3(3.2f, 0.02f, 0.07f), jointDark, true),
-            Cube(fg, "YardJoint_2", new Vector3(0, 0.005f, -16.1f), new Vector3(3.2f, 0.02f, 0.07f), jointDark, true)
-        };
-        foreach (GameObject yg in yardRuns) RemoveCollider(yg);
+        // v30.1：前广场跑道/边条/分缝（Runner_Yard_*、YardJoint_1/2）改为场景内手动布置，脚本不再自动生成，
+        // 避免重建时覆盖用户在广场上的地毯调整。
 
         float[] jointZ = { -9f, -5f, -1f, 3f, 7f };
         for (int i = 0; i < jointZ.Length; i++)
@@ -1752,21 +1733,40 @@ public static class WhiteboxBuilder
 
         Color warm = Hex("#FFD08A");
         Color moonColor = Hex("#BFD7EA");
-        Color moonFill = Hex("#DCE6F2");
         Color spotWarm = Hex("#FFD9A0");
 
-        // ① 月光（主光）：冷蓝、rot(55,-25,0)、Soft Shadows
+        // ① 月光（主光）：冷蓝、rot(55,-25,0)、Soft Shadows；供电态降到 0.5 作天窗冷暖对比，断电压到 0.28
         GameObject key = Empty(decorLights, "Light_Key", new Vector3(0, 12f, -3), new Vector3(55, -25, 0), false);
         Light kl = key.AddComponent<Light>();
         kl.type = LightType.Directional;
         kl.color = moonColor;
-        kl.intensity = 0.75f;
+        kl.intensity = 0.5f;
         kl.shadows = LightShadows.Soft;
 
-        // ① 天窗漫射：只托底（Range 22，强度 5.0，适配 URP 平方衰减与 ACES）
-        AddPoint(decorLights, "Light_Atrium_01", new Vector3(0, 10.2f, -11f), 22, 5.0f, moonFill);
-        AddPoint(decorLights, "Light_Atrium_02", new Vector3(0, 10.2f, -4f), 22, 5.0f, moonFill);
-        AddPoint(decorLights, "Light_Atrium_03", new Vector3(0, 10.2f, 3f), 22, 5.0f, moonFill);
+        // ① 天窗漫射：供电态暖白托底（Range 28，强度 22；URP 平方衰减下 10m 高到地面约剩 0.2，作全馆均匀暖底）；断电时随控制器归零
+        Color atriumFill = Hex("#FFE2B0");
+        AddPoint(decorLights, "Light_Atrium_01", new Vector3(0, 10.2f, -11f), 28, 22f, atriumFill);
+        AddPoint(decorLights, "Light_Atrium_02", new Vector3(0, 10.2f, -4f), 28, 22f, atriumFill);
+        AddPoint(decorLights, "Light_Atrium_03", new Vector3(0, 10.2f, 3f), 28, 22f, atriumFill);
+
+        // ① 中庭吊灯实体光：9 盏与 Prop_Pendant_Brass 灯泡同位，改用朝下宽角射灯（Angle 110°）模拟灯罩配光，
+        //    强度 45 补偿平方衰减（8m 高到地面约剩 0.7，形成连续暖光池）；侧 6 盏 y=8.05 无阴影，中轴 3 盏 y=6.55 Soft 阴影；
+        //    全部位于 DecorLights 下（不在 EmergencyLights/YardLights 组），断电时随 NightLightingController 平滑归零
+        Color pendantWarm = Hex("#FFD08A");
+        Vector2[] pendSide = {
+            new Vector2(-5, -12), new Vector2(5, -12),
+            new Vector2(-5, -6), new Vector2(5, -6),
+            new Vector2(-5, 0), new Vector2(5, 0)
+        };
+        for (int i = 0; i < pendSide.Length; i++)
+            AddSpot(decorLights, "Light_Pendant_" + (i + 1).ToString("00"),
+                new Vector3(pendSide[i].x, 8.05f, pendSide[i].y), new Vector3(90, 0, 0), 13, 110, 45f, pendantWarm);
+        float[] pendCz = { -9f, -3f, 3f };
+        for (int i = 0; i < pendCz.Length; i++)
+        {
+            AddSpot(decorLights, "Light_Pendant_C" + (i + 1), new Vector3(0, 6.55f, pendCz[i]), new Vector3(90, 0, 0), 12, 110, 45f, pendantWarm);
+            decorLights.Find("Light_Pendant_C" + (i + 1)).GetComponent<Light>().shadows = LightShadows.Soft;
+        }
 
         // 大钟暖洗墙射灯（配合抬高到 y=8.55 的新大钟，角度覆盖 Ø4.6）
         AddSpot(decorLights, "Light_ClockWash", new Vector3(0, 11.6f, 2.8f), new Vector3(30, 0, 0), 16, 48, 12f, Hex("#FFE2B0"));
@@ -1834,9 +1834,9 @@ public static class WhiteboxBuilder
         // URP 后处理：Bloom(1.0/0.25)、Vignette(0.25)、Tonemapping ACES
         SetupPostProcessing(lighting);
 
-        // 压暗环境光为冷蓝底调，突出 6 处展品光池（避免环境把墙刷白）
+        // 供电态环境光暖灰提亮：暖吊灯光池 + 暖托底 + 暖环境光三层叠加，地面不再发黑；断电时由控制器 lerp 到冷青 #24324A
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = Hex("#56688C");
+        RenderSettings.ambientLight = Hex("#6E6152");
         RenderSettings.ambientIntensity = 1f;
 
         // 提高当前 URP 单物体附加光上限（4 → 8），避免光池与补光叠加时丢光
@@ -2478,11 +2478,11 @@ public static class WhiteboxBuilder
         Check(clockOk && clockGridOk, "大钟 Ø4.6铜圈/Ø4.2自发光面 18件无Collider + 15根背景竖格，避开回廊",
               "中心y=" + ClockCenterY + " 外圈下沿y=" + (ClockCenterY - 2.3f) + "（栏杆顶 6.10） 子件=" + (clock == null ? 0 : clock.childCount) + " 竖格OK=" + clockGridOk, ref pass, ref fail, sb);
 
-        // 8. 地面引导线（v3.2 共 22 件：3 中轴跑道/木边 + 8 广场新段/边条/分缝 + 5 馆内横缝 + 6 侧厅后台跑道）
+        // 8. 地面引导线（v30.1 共 14 件：3 中轴跑道/木边 + 5 馆内横缝 + 6 侧厅后台跑道；广场段已改为手动布置，不再生成）
         Transform fg = modules.Find("FloorGuide");
-        Check(fg != null && fg.childCount == 22 && fg.GetComponentsInChildren<Collider>(true).Length == 0 &&
-              fg.Find("Runner_Yard_E") != null && fg.Find("Runner_Yard_N") != null && fg.Find("Runner_Guard") == null,
-              "地面引导线 22 件（含广场新段）且无 Collider", "件数=" + ChildCount(fg), ref pass, ref fail, sb);
+        Check(fg != null && fg.childCount == 14 && fg.GetComponentsInChildren<Collider>(true).Length == 0 &&
+              fg.Find("Runner_Yard_E") == null && fg.Find("Runner_Yard_N") == null && fg.Find("Runner_Guard") == null,
+              "地面引导线 14 件（广场段不再生成）且无 Collider", "件数=" + ChildCount(fg), ref pass, ref fail, sb);
 
         // 9. 回廊与竖幅
         int postCount = CountChildrenByPrefix(gallery.Find("Railings"), "Post_");
@@ -2693,7 +2693,8 @@ public static class WhiteboxBuilder
         Check(hazardOk, "Step3 4.7 电闸箱黄黑警示条(4黑块)+红指示灯(可转绿)齐且非静态",
               "3箱合规=" + hazardOk, ref pass, ref fail, sb);
 
-        // 18. 夜馆灯光分组（§5：DecorLights 子树 30 盏含 YardLights 4；EmergencyLights 5 盏 = 3 应急 + 2 大钟常亮壁灯，共 35 盏）
+        // 18. 夜馆灯光分组（v29：DecorLights 子树 39 盏 = 吊灯9 + 光池6 + 暗藏4 + 广场4 + 托底3 + 各厅补光等；
+        //     EmergencyLights 5 盏 = 3 应急 + 2 大钟常亮壁灯，共 44 盏）
         Transform dlGroup = lighting.Find("DecorLights");
         Transform emGroup = lighting.Find("EmergencyLights");
         Transform yardGroup = dlGroup.Find("YardLights");
@@ -2704,7 +2705,31 @@ public static class WhiteboxBuilder
         foreach (string an in new[] { "Light_Atrium_01", "Light_Atrium_02", "Light_Atrium_03" })
         {
             Transform t = dlGroup.Find(an);
-            if (t != null && Mathf.Abs(t.GetComponent<Light>().intensity - 5.0f) < 0.001f) atriumDim++;
+            if (t != null && Mathf.Abs(t.GetComponent<Light>().intensity - 22f) < 0.001f) atriumDim++;
+        }
+        // 吊灯实体光：9 盏朝下宽角射灯（Angle 110），侧 6 盏无阴影 / 中轴 3 盏 Soft，均 #FFD08A / 强度 45
+        int pendantLightOk = 0;
+        for (int i = 1; i <= 6; i++)
+        {
+            Transform t = dlGroup.Find("Light_Pendant_" + i.ToString("00"));
+            if (t != null)
+            {
+                Light pl = t.GetComponent<Light>();
+                if (pl != null && pl.type == LightType.Spot && pl.shadows == LightShadows.None &&
+                    Mathf.Abs(pl.intensity - 45f) < 0.01f && Mathf.Abs(pl.range - 13f) < 0.01f &&
+                    Mathf.Abs(pl.spotAngle - 110f) < 0.01f && Mathf.Abs(t.position.y - 8.05f) < 0.001f) pendantLightOk++;
+            }
+        }
+        for (int i = 1; i <= 3; i++)
+        {
+            Transform t = dlGroup.Find("Light_Pendant_C" + i);
+            if (t != null)
+            {
+                Light pl = t.GetComponent<Light>();
+                if (pl != null && pl.type == LightType.Spot && pl.shadows == LightShadows.Soft &&
+                    Mathf.Abs(pl.intensity - 45f) < 0.01f && Mathf.Abs(pl.range - 12f) < 0.01f &&
+                    Mathf.Abs(pl.spotAngle - 110f) < 0.01f && Mathf.Abs(t.position.y - 6.55f) < 0.001f) pendantLightOk++;
+            }
         }
         int spotPoolOk = 0;
         foreach (Transform child in dlGroup)
@@ -2714,16 +2739,18 @@ public static class WhiteboxBuilder
             if (sl != null && Mathf.Abs(sl.intensity - 32f) < 0.01f && Mathf.Abs(sl.spotAngle - 46f) < 0.01f && sl.shadows == LightShadows.Soft) spotPoolOk++;
         }
         Light keyLight = dlGroup.Find("Light_Key") != null ? dlGroup.Find("Light_Key").GetComponent<Light>() : null;
-        bool keyOk = keyLight != null && keyLight.type == LightType.Directional && Mathf.Abs(keyLight.intensity - 0.75f) < 0.001f &&
+        bool keyOk = keyLight != null && keyLight.type == LightType.Directional && Mathf.Abs(keyLight.intensity - 0.5f) < 0.001f &&
                      Mathf.Abs(keyLight.transform.eulerAngles.x - 55f) < 0.1f;
         bool yardLightParamsOk = yardGroup != null &&
                                  Vector3.Distance(yardGroup.Find("Light_Guard").position, new Vector3(-11.2f, 2.7f, -23.4f)) < 0.001f &&
                                  yardGroup.Find("Light_Yard_01") != null && yardGroup.Find("Light_Yard_02") != null &&
                                  yardGroup.Find("Light_GateWash") != null;
-        Check(dlLights + emLights == 35 && dlLights == 30 && emLights == 5 && yardLightCount == 4 && atriumDim == 3 &&
-              spotPoolOk == 6 && keyOk && dlGroup.Find("Light_ClockWash") != null && yardLightParamsOk,
-              "夜馆三层灯光 35 盏（Decor 30 含光池6+暗藏4+广场4；应急常亮 5 含大钟壁灯2）",
-              "DecorLights子树=" + dlLights + "(YardLights=" + yardLightCount + ") Emergency=" + emLights + " 光池OK=" + spotPoolOk, ref pass, ref fail, sb);
+        bool ambientWarmOk = RenderSettings.ambientLight == Hex("#6E6152");
+        Check(dlLights + emLights == 44 && dlLights == 39 && emLights == 5 && yardLightCount == 4 && atriumDim == 3 &&
+              pendantLightOk == 9 && spotPoolOk == 6 && keyOk && ambientWarmOk && dlGroup.Find("Light_ClockWash") != null && yardLightParamsOk,
+              "夜馆灯光 44 盏（Decor 39 含吊灯9+光池6+暗藏4+广场4+暖托底3；应急常亮 5 含大钟壁灯2）",
+              "DecorLights子树=" + dlLights + "(YardLights=" + yardLightCount + " 吊灯灯=" + pendantLightOk + "/9) Emergency=" + emLights +
+              " 光池OK=" + spotPoolOk + " 环境光暖=" + ambientWarmOk, ref pass, ref fail, sb);
 
         // 19. 无玩法脚本 / 关键命名 / Static
         MonoBehaviour[] mbs = UnityEngine.Object.FindObjectsOfType<MonoBehaviour>();

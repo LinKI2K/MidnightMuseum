@@ -26,10 +26,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _DepthFalloff: 45
-    - _DepthThreshold: 0.02
-    - _KuwaharaRadius: 2
+    - _DepthThreshold: 0.08
+    - _KuwaharaRadius: 1
     - _LineThickness: 1.5783333
-    - _NormalThreshold: 0.9
+    - _NormalThreshold: 1.4
     - _PosterizeAmount: 0.25
     - _PosterizeLevels: 8
     - _ShadowTintAmount: 0.2
