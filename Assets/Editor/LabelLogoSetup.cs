@@ -26,9 +26,9 @@ public static class LabelLogoSetup
 
     private static readonly Entry[] Entries =
     {
-        new Entry { paper = "Paper_StartGame", assetPath = "Assets/UI/StartScene/Logo/UI_Label_StartGame.png", scale = 0.049f, offset = new Vector3(0f, 0.008f, 0f) },
-        new Entry { paper = "Paper_Gallery",   assetPath = "Assets/UI/StartScene/Logo/UI_Label_Gallery.png",   scale = 0.0388f, offset = new Vector3(0.021f, 0.008f, -0.032f) },
-        new Entry { paper = "Paper_Settings",  assetPath = "Assets/UI/StartScene/Logo/UI_Label_Settings.png",  scale = 0.0385f, offset = new Vector3(-0.013f, 0.008f, -0.033f) },
+        new Entry { paper = "Paper_StartGame", assetPath = "Assets/UI/StartScene/Logo/UI_Label_StartGame.png", scale = 0.055f, offset = new Vector3(0.010f, 0.008f, -0.006f) },
+        new Entry { paper = "Paper_Gallery",   assetPath = "Assets/UI/StartScene/Logo/UI_Label_Gallery.png",   scale = 0.0366f, offset = new Vector3(0.012f, 0.008f, -0.028f) },
+        new Entry { paper = "Paper_Settings",  assetPath = "Assets/UI/StartScene/Logo/UI_Label_Settings.png",  scale = 0.0364f, offset = new Vector3(0.010f, 0.008f, -0.031f) },
     };
 
     static LabelLogoSetup()

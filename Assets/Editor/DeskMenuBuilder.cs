@@ -15,12 +15,14 @@ public static class DeskMenuBuilder
     private const string MatDir = "Assets/Materials/Menu";
     private const string VersionKey = "MM_DeskMenuVersion";
     private const int BuildVersion = 9;
+    // 开始界面已经过手动美术打磨（MenuPolishSetup），禁止加载时自动 NewScene 重建覆盖；只能在菜单手动执行。
+    private const bool AutoRebuildOnLoad = false;
 
     private static bool _building;
 
     static DeskMenuBuilder()
     {
-        if (EditorPrefs.GetInt(VersionKey, 0) < BuildVersion)
+        if (AutoRebuildOnLoad && EditorPrefs.GetInt(VersionKey, 0) < BuildVersion)
         {
             EditorApplication.update -= OnEditorUpdate;
             EditorApplication.update += OnEditorUpdate;
