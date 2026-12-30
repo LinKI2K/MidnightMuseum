@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 public static class PlayerSetup
 {
     private const string MenuPath = "Tools/午夜跑路博物馆/创建第一人称玩家";
-    private const string VenueScene = "Assets/Scenes/Whitebox.unity";
+    private const string VenueScene = "Assets/Scenes/GameScene.unity";
     private const string MatPath = "Assets/Materials/Whitebox/M_Player.mat";
     private const string VersionKey = "MM_PlayerSetupVersion";
     private const int SetupVersion = 2;

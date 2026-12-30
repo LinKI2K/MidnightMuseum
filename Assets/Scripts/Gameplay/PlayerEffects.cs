@@ -13,7 +13,7 @@ namespace MidnightMuseum
     ///   04 白羽鸡   → 鸡叫：循环播放鸡叫音效（占位合成音，可放素材覆盖）
     ///   05 鸡块     → 打鸡血：移速 ×1.7，起步加速 0.45s / 松手滑行 0.9s
     ///   06 奶蛋     → 补钙：时间 +15 秒（前厅 3 个假奶蛋由 FakeNaiDanSpawner 放置：拾取只播占位音效 -5 秒，无文字提示）
-    /// 全运行时自举：无需改场景、无需挂组件，进入 Whitebox 场景自动生效。
+    /// 全运行时自举：无需改场景、无需挂组件，进入 GameScene 场景自动生效。
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public class PlayerEffects : MonoBehaviour
@@ -141,7 +141,7 @@ namespace MidnightMuseum
         }
     }
 
-    /// <summary>场景自动引导：进入 Whitebox 场景后自动挂上 PlayerEffects 并生成 3 个假奶蛋。</summary>
+    /// <summary>场景自动引导：进入 GameScene 场景后自动挂上 PlayerEffects 并生成 3 个假奶蛋。</summary>
     public class EffectSystemStarter : MonoBehaviour
     {
         private void Start()
@@ -160,6 +160,9 @@ namespace MidnightMuseum
 
     public static class EffectSystemBootstrap
     {
+        /// <summary>主玩法场景名（原 Whitebox.unity 已重命名为 GameScene.unity）。</summary>
+        public const string GameSceneName = "GameScene";
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Init()
         {
@@ -170,7 +173,7 @@ namespace MidnightMuseum
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name != "Whitebox") return;
+            if (scene.name != GameSceneName) return;
             if (GameObject.Find("__EffectSystem") != null) return;
             GameObject go = new GameObject("__EffectSystem");
             go.AddComponent<EffectSystemStarter>();

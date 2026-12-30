@@ -74,8 +74,8 @@ namespace MidnightMuseum.EditorTools
         {
             ImportModelsAndMaterials();
             Scene scene = EditorSceneManager.GetActiveScene();
-            if (scene.path != "Assets/Scenes/Whitebox.unity")
-                scene = EditorSceneManager.OpenScene("Assets/Scenes/Whitebox.unity", OpenSceneMode.Single);
+            if (scene.path != "Assets/Scenes/GameScene.unity")
+                scene = EditorSceneManager.OpenScene("Assets/Scenes/GameScene.unity", OpenSceneMode.Single);
             ApplyToScene(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();

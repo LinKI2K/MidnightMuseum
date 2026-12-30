@@ -16,7 +16,7 @@ namespace MidnightMuseum
         private const float CursorHideDelay = 3f;
         private const string KeyVolume = "MM_Volume";
         private const string KeySensitivity = "MM_MouseSensitivity";
-        private const string VenueScene = "Whitebox";
+        private const string VenueScene = "GameScene";
 
         [Header("Camera / 16:9")]
         public Camera menuCamera;

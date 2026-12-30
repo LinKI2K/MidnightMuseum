@@ -11,7 +11,7 @@ public static class DeskMenuBuilder
 {
     private const string MenuPath = "Tools/午夜跑路博物馆/生成桌面开始界面";
     private const string MenuScene = "Assets/Scenes/MainMenu.unity";
-    private const string VenueScene = "Assets/Scenes/Whitebox.unity";
+    private const string VenueScene = "Assets/Scenes/GameScene.unity";
     private const string MatDir = "Assets/Materials/Menu";
     private const string VersionKey = "MM_DeskMenuVersion";
     private const int BuildVersion = 9;

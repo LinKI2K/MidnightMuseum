@@ -12,7 +12,7 @@ public static class MainMenuBuilder
 {
     private const string MenuPath = "Tools/午夜跑路博物馆/生成开始界面";
     private const string MenuScene = "Assets/Scenes/MainMenu.unity";
-    private const string VenueScene = "Assets/Scenes/Whitebox.unity";
+    private const string VenueScene = "Assets/Scenes/GameScene.unity";
     private const string VersionKey = "MM_MenuBuilderVersion";
     // 注意：本构建器是旧版 UGUI 菜单，会覆盖 DeskMenuBuilder 的桌面菜单场景，
     // 只能手动执行 Build()，BuildVersion 必须与 WhiteboxBuilder 的版本标记一致以禁止自动重建

@@ -22,8 +22,8 @@ public static class StopwatchUISetup
         GameObject canvasGo = GameObject.Find("HUD_Canvas");
         if (canvasGo == null)
         {
-            Debug.LogError("[StopwatchUISetup] 未找到 HUD_Canvas，请确认场景已打开 Whitebox.unity。");
-            EditorUtility.DisplayDialog("重建常驻秒表 UI", "未找到 HUD_Canvas，请确认 Whitebox.unity 已打开。", "好的");
+            Debug.LogError("[StopwatchUISetup] 未找到 HUD_Canvas，请确认场景已打开 GameScene.unity。");
+            EditorUtility.DisplayDialog("重建常驻秒表 UI", "未找到 HUD_Canvas，请确认 GameScene.unity 已打开。", "好的");
             return;
         }
 

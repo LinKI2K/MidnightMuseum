@@ -12,12 +12,12 @@ using MidnightMuseum.EditorTools;
 
 /// <summary>
 /// 《午夜跑路博物馆》场馆白盒 v3（7 间房 + 纵深版）一键生成器。
-/// 覆盖重建 Assets/Scenes/Whitebox.unity；仅白模，不含任何玩法脚本。
+/// 覆盖重建 Assets/Scenes/GameScene.unity；仅白模，不含任何玩法脚本。
 /// </summary>
 [InitializeOnLoad]
 public static class WhiteboxBuilder
 {
-    private const string ScenePath = "Assets/Scenes/Whitebox.unity";
+    private const string ScenePath = "Assets/Scenes/GameScene.unity";
     private const string MatDir = "Assets/Materials/Whitebox";
     private const string PrefabDir = "Assets/Prefabs/Whitebox";
     private const string MenuPath = "Tools/午夜跑路博物馆/生成场馆白盒v3.2";
