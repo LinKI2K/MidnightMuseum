@@ -9,6 +9,6 @@ EditorBuildSettings:
     path: Assets/Scenes/MainMenu.unity
     guid: 28a27a2ced0d71b48bf6509dd65ee989
   - enabled: 1
-    path: Assets/Scenes/Whitebox.unity
+    path: Assets/Scenes/GameScene.unity
     guid: 6ad62e1d9861326419cb5d542c538bf1
   m_configObjects: {}
