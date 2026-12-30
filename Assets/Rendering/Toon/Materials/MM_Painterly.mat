@@ -28,7 +28,7 @@ Material:
     - _DepthFalloff: 45
     - _DepthThreshold: 0.08
     - _KuwaharaRadius: 1
-    - _LineThickness: 1.5783333
+    - _LineThickness: 0.9
     - _NormalThreshold: 1.4
     - _PosterizeAmount: 0.25
     - _PosterizeLevels: 8
@@ -36,6 +36,6 @@ Material:
     - _UseNormals: 1
     m_Colors:
     - _LineColor: {r: 0.165, g: 0.137, b: 0.125, a: 0.85}
-    - _MM_TexelSize: {r: 0.0009363296, g: 0.0011111111, b: 1068, a: 900}
+    - _MM_TexelSize: {r: 0.0009363296, g: 0.0029069767, b: 1068, a: 344}
     - _ShadowTint: {r: 0.141, g: 0.196, b: 0.29, a: 1}
   m_BuildTextureStacks: []

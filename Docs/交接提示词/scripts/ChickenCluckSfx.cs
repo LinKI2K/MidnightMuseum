@@ -3,21 +3,25 @@ using UnityEngine;
 namespace MidnightMuseum
 {
     /// <summary>
-    /// 「鸡叫」：拾取白羽鸡后循环播放的鸡叫音效。沿用项目规范——全部由代码合成（AudioClip.Create），不引入外部音频素材。
-    /// 拾取瞬间先来一声长鸣「喔喔喔——」，随后每隔 2.5~5s 随机播一次「咯咯」短叫（音高 ±15%），永不停止，直到本局重置。
+    /// 「鸡叫」：拾取白羽鸡后循环播放的鸡叫音效。
+    /// 素材优先级：
+    ///   1) Resources/Audio/Chicken/ChickenCrow            —— 拾取瞬间的长鸣（可选）
+    ///   2) Resources/Audio/Chicken/Clucks/*（任意多条）    —— 循环「咯咯」随机抽一条（可选）
+    ///   3) 找不到素材 → 用代码合成的占位鸡叫（AudioClip.Create）
+    /// 拾取后先一声长鸣，之后每 2.5~5s 随机一声鸡叫（音高 ±15%）无限循环，直到本局重置。
     /// </summary>
     public class ChickenCluckSfx : MonoBehaviour
     {
         public static ChickenCluckSfx Instance { get; private set; }
 
         private AudioSource _src;
-        private AudioClip _cluckClip;
         private AudioClip _crowClip;
+        private AudioClip[] _cluckClips;
         private bool _looping;
         private float _nextCluckTime;
 
-        private static AudioClip s_Cluck;
         private static AudioClip s_Crow;
+        private static AudioClip[] s_Clucks;
 
         public static ChickenCluckSfx Ensure()
         {
@@ -44,15 +48,28 @@ namespace MidnightMuseum
             _src.spatialBlend = 0f; // 2D，永远贴在耳边
             _src.loop = false;
             _src.volume = 1f;
-            if (s_Cluck == null) s_Cluck = BuildCluckClip();
-            if (s_Crow == null) s_Crow = BuildCrowClip();
-            _cluckClip = s_Cluck;
+            LoadClips();
             _crowClip = s_Crow;
+            _cluckClips = s_Clucks;
         }
 
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+        }
+
+        private static void LoadClips()
+        {
+            if (s_Crow != null && s_Clucks != null && s_Clucks.Length > 0) return;
+
+            // 1) 正式素材（可选覆盖）
+            AudioClip crowRes = Resources.Load<AudioClip>("Audio/Chicken/ChickenCrow");
+            AudioClip[] cluckRes = Resources.LoadAll<AudioClip>("Audio/Chicken/Clucks");
+
+            // 2) 占位合成
+            s_Crow = crowRes != null ? crowRes : BuildCrowClip();
+            if (cluckRes != null && cluckRes.Length > 0) s_Clucks = cluckRes;
+            else s_Clucks = new[] { BuildCluckClip() };
         }
 
         /// <summary>拾取瞬间的「喔喔喔——」。</summary>
@@ -72,14 +89,16 @@ namespace MidnightMuseum
 
         private void Update()
         {
-            if (!_looping || _src == null || _cluckClip == null) return;
+            if (!_looping || _src == null || _cluckClips == null || _cluckClips.Length == 0) return;
             if (Time.time < _nextCluckTime) return;
+            AudioClip clip = _cluckClips[Random.Range(0, _cluckClips.Length)];
+            if (clip == null) return;
             _src.pitch = Random.Range(0.85f, 1.18f);
-            _src.PlayOneShot(_cluckClip, 0.62f);
+            _src.PlayOneShot(clip, 0.62f);
             _nextCluckTime = Time.time + Random.Range(2.5f, 5.0f);
         }
 
-        // —— 程序化合成 ——
+        // —— 占位合成音（正式素材到位前先顶着用）——
 
         private static AudioClip BuildCluckClip()
         {
@@ -122,7 +141,7 @@ namespace MidnightMuseum
             }
 
             for (int i = 0; i < len; i++) d[i] = Mathf.Clamp(d[i], -1f, 1f);
-            AudioClip clip = AudioClip.Create("MM_ChickenCluck", len, 1, sr, false);
+            AudioClip clip = AudioClip.Create("MM_ChickenCluckPlaceholder", len, 1, sr, false);
             clip.SetData(d, 0);
             return clip;
         }
@@ -157,7 +176,7 @@ namespace MidnightMuseum
             }
 
             for (int i = 0; i < len; i++) d[i] = Mathf.Clamp(d[i], -1f, 1f);
-            AudioClip clip = AudioClip.Create("MM_ChickenCrow", len, 1, sr, false);
+            AudioClip clip = AudioClip.Create("MM_ChickenCrowPlaceholder", len, 1, sr, false);
             clip.SetData(d, 0);
             return clip;
         }

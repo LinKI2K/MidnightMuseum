@@ -18,6 +18,7 @@ namespace MidnightMuseum
         public int CollectedCount { get; private set; }
         public float TimeRemaining { get; private set; }
         public bool TimerExpired { get; private set; }
+        public bool HasEnded { get; private set; }
 
         public string ToastMessage { get; private set; }
         private float _toastTimer;
@@ -53,7 +54,7 @@ namespace MidnightMuseum
                 if (_toastTimer <= 0f) ToastMessage = null;
             }
 
-            if (!TimerExpired)
+            if (!TimerExpired && !HasEnded)
             {
                 TimeRemaining -= Time.deltaTime;
                 if (TimeRemaining <= 0f)
@@ -90,12 +91,22 @@ namespace MidnightMuseum
             _toastTimer = seconds;
         }
 
+        /// <summary>玩家逃回保安室，结束本局（简单提示版：Toast + 展品统计，结算面板后续接入）。</summary>
+        public void EndGame()
+        {
+            if (HasEnded) return;
+            HasEnded = true;
+            ShowToast(string.Format("你逃出来了！本局找回展品 {0}/{1}——今晚到此为止（游戏结束）", CollectedCount, totalExhibits), 10f);
+        }
+
         /// <summary>重置展品、电闸、门、灯光与计时（供后续暂停/结算重开按钮调用）。</summary>
         public void ResetAll()
         {
             foreach (ExhibitPickup p in FindObjectsOfType<ExhibitPickup>(true)) p.ResetPickup();
             foreach (PowerSwitch sw in FindObjectsOfType<PowerSwitch>(true)) sw.ResetSwitch();
             foreach (SlidingDoor d in FindObjectsOfType<SlidingDoor>(true)) d.ResetDoor();
+            foreach (MainEntranceDoor d in FindObjectsOfType<MainEntranceDoor>(true)) d.ResetDoor();
+            HasEnded = false;
             TimeRemaining = durationSeconds;
             TimerExpired = false;
             RecountExhibits();

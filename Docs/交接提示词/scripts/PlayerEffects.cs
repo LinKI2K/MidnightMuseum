@@ -9,10 +9,10 @@ namespace MidnightMuseum
     /// 6 件核心展品拾取后永久叠加 6 个「打工人症状」，本局结束前一直生效：
     ///   01 咸鱼王   → 咸鱼跃：移速 ×0.6，跳跃高度 ×2.5（1.2m → 3.0m）
     ///   02 仙人掌   → 逆骨：WASD 前后左右全反（鼠标不反）
-    ///   03 路由器   → 断网：全屏阴间滤镜 + 计时牌乱码（不改任何数值）
-    ///   04 白羽鸡   → 鸡叫：循环播放鸡叫音效（合成音，无外部素材）
+    ///   03 路由器   → 断网：全屏阴间滤镜 + 断裂花屏（不改任何数值）
+    ///   04 白羽鸡   → 鸡叫：循环播放鸡叫音效（占位合成音，可放素材覆盖）
     ///   05 鸡块     → 打鸡血：移速 ×1.7，起步加速 0.45s / 松手滑行 0.9s
-    ///   06 奶蛋     → 补钙：时间 +15 秒（前厅的 3 个假奶蛋由 FakeNaiDanSpawner 放置，拾取 -5 秒）
+    ///   06 奶蛋     → 补钙：时间 +15 秒（前厅 3 个假奶蛋由 FakeNaiDanSpawner 放置：拾取只播占位音效 -5 秒，无文字提示）
     /// 全运行时自举：无需改场景、无需挂组件，进入 Whitebox 场景自动生效。
     /// </summary>
     [DefaultExecutionOrder(-40)]
@@ -99,7 +99,7 @@ namespace MidnightMuseum
                 case 3:
                     HasDuanWang = true;
                     EerieOverlay.SetActive(true);
-                    MuseumGameState.RaiseToast("获得状态「断网」：画面陷入阴间滤镜，计时牌开始乱码");
+                    MuseumGameState.RaiseToast("获得状态「断网」：画面陷入阴间滤镜，还伴随断裂花屏");
                     break;
                 case 4:
                     HasJiJiao = true;
@@ -154,6 +154,7 @@ namespace MidnightMuseum
                 fx.ResetAllEffects();
             }
             FakeNaiDanSpawner.SpawnAll();
+            // 秒表计时器由 StopwatchTimerView 自带的自举（StopwatchBootstrap）独立创建，此处不再调用
         }
     }
 

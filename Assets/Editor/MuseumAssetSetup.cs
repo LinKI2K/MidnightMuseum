@@ -539,30 +539,6 @@ namespace MidnightMuseum.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
-
-            TimerCardView timerView = InstantiateHudView<TimerCardView>(canvasGo.transform,
-                "Assets/UI/HUD/P_HUD_TimerCard.prefab");
-            CollectCardView collectView = InstantiateHudView<CollectCardView>(canvasGo.transform,
-                "Assets/UI/HUD/P_HUD_CollectCard.prefab");
-            ControlsHintView hintView = InstantiateHudView<ControlsHintView>(canvasGo.transform,
-                "Assets/UI/HUD/P_HUD_ControlsHint.prefab");
-            hud.BindViews(timerView, collectView, hintView);
-        }
-
-        private static T InstantiateHudView<T>(Transform parent, string prefabPath) where T : Component
-        {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (prefab == null)
-            {
-                Debug.LogWarning("[MuseumAssetSetup] 缺少 HUD Prefab: " + prefabPath + "（可运行 Tools/午夜跑路博物馆/生成HUD独立Prefab）");
-                return null;
-            }
-            GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            go.name = prefab.name.Replace("P_HUD_", "");
-            SetStaticRecursive(go, false);
-            T view = go.GetComponent<T>();
-            if (view == null) Debug.LogWarning("[MuseumAssetSetup] HUD Prefab 缺少组件 " + typeof(T).Name + ": " + prefabPath);
-            return view;
         }
 
         private static Transform FindDeep(Transform parent, string name)

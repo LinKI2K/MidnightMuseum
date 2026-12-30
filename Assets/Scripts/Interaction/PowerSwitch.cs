@@ -5,7 +5,7 @@ namespace MidnightMuseum
 {
     /// <summary>
     /// 电闸交互组件：挂在 SubSwitch_Left / SubSwitch_Right / MainSwitch 根物体上。
-    /// 只能拉一次；左右分闸都拉下自动解锁开启后台门；总闸开启逃生门并切换应急照明。
+    /// 只能拉一次；左右分闸都拉下自动解锁开启后台门；总闸触发全馆断电并自动重开主馆大门。
     /// </summary>
     public class PowerSwitch : MonoBehaviour, IInteractable
     {
@@ -101,13 +101,13 @@ namespace MidnightMuseum
             bool bothSubOn = left != null && right != null && left.pulled && right.pulled;
 
             SlidingDoor backDoor = FindDoor("BackDoor_Lock");
-            SlidingDoor escapeDoor = FindDoor("EscapeDoor");
 
             if (isMainBreaker)
             {
-                if (escapeDoor != null) escapeDoor.UnlockAndOpen();
                 ApplyEmergencyLighting(true); // 内含 RefreshAllIndicators(true)：三个电闸指示灯全部转绿
-                MuseumGameState.RaiseToast("总闸已拉下：员工逃生门开启，馆内转入应急照明！");
+                MainEntranceDoor mainDoor = FindObjectOfType<MainEntranceDoor>();
+                if (mainDoor != null) mainDoor.OpenForEscape(); // 断电过渡 1s 后自动滑开主馆大门并激活保安室结束触发器
+                MuseumGameState.RaiseToast("总闸已拉下：馆内断电转入应急照明，大门正在重新打开！");
             }
             else if (bothSubOn)
             {

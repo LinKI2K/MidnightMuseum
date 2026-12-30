@@ -4,19 +4,14 @@ using UnityEngine.UI;
 namespace MidnightMuseum
 {
     /// <summary>
-    /// 局内 HUD：闭馆倒计时、已找回 X/6 与 6 枚展品图标、中心准星、交互提示与 Toast 提示条。
-    /// 字体、纸质底图与展品图标由 Editor 脚本从项目 UI 资产自动绑定，CanvasScaler 1920×1080 / Match 0.5。
+    /// 局内 HUD：中心准星、交互提示与 Toast 提示条（倒计时用场景常驻秒表 StopwatchTimerView）。
+    /// 字体与纸质底图由 Editor 脚本从项目 UI 资产自动绑定，CanvasScaler 1920×1080 / Match 0.5。
     /// </summary>
     public class GameHud : MonoBehaviour
     {
         [Header("旧版资源（仅供尚未拆分的覆盖层使用）")]
         public Font font;
         public Sprite panelSprite;
-
-        [Header("独立 HUD Prefab 实例（在 Inspector 调整各块 UI）")]
-        [SerializeField] private TimerCardView timerCard;
-        [SerializeField] private CollectCardView collectCard;
-        [SerializeField] private ControlsHintView controlsHint;
 
         private MuseumGameState _game;
         private PlayerInteraction _player;
@@ -25,32 +20,16 @@ namespace MidnightMuseum
         private Text _toastText;
         private Canvas _canvas;
 
-        /// <summary>由 MuseumAssetSetup 装配独立 HUD Prefab 实例时绑定。</summary>
-        public void BindViews(TimerCardView timer, CollectCardView collect, ControlsHintView hint)
-        {
-            timerCard = timer;
-            collectCard = collect;
-            controlsHint = hint;
-        }
-
         private void Start()
         {
             _game = FindObjectOfType<MuseumGameState>();
             BuildHud();
-            if (timerCard == null || collectCard == null || controlsHint == null)
-                Debug.LogWarning("[GameHud] 存在未绑定的独立 HUD 实例，请检查 Assets/UI/HUD 下的 Prefab 是否已装配。");
         }
 
         private void Update()
         {
             if (_game == null) _game = FindObjectOfType<MuseumGameState>();
             if (_player == null) _player = FindObjectOfType<PlayerInteraction>();
-
-            if (timerCard != null && _game != null)
-                timerCard.SetTime(_game.TimeRemaining);
-
-            if (collectCard != null && _game != null)
-                collectCard.SetProgress(_game.CollectedCount, _game.totalExhibits, FindObjectsOfType<ExhibitPickup>());
 
             string prompt = _player != null ? _player.CurrentPrompt : null;
             bool showPrompt = !string.IsNullOrEmpty(prompt);
@@ -70,8 +49,7 @@ namespace MidnightMuseum
         }
 
         /// <summary>
-        /// 仅创建尚未拆分为 Prefab 的覆盖层（准星 / 交互提示 / Toast）。
-        /// 倒计时牌、找回计数卡、操作提示条已拆为 Assets/UI/HUD 下的独立 Prefab 实例。
+        /// 创建覆盖层：准星 / 交互提示 / Toast。
         /// </summary>
         private void BuildHud()
         {
