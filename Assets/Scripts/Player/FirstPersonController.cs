@@ -10,6 +10,7 @@ namespace MidnightMuseum
     ///            支持「咸鱼跃」跳跃高度倍率、「逆骨」WASD 反转、「打鸡血」滑行惯性。
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
+    [RequireComponent(typeof(PlayerInteraction))]
     public class FirstPersonController : MonoBehaviour
     {
         [Header("Movement")]
@@ -69,6 +70,21 @@ namespace MidnightMuseum
             {
                 _yaw = transform.eulerAngles.y;
             }
+
+            EnsureInteraction();
+        }
+
+        /// <summary>
+        /// 兜底保证玩家身上一定有 PlayerInteraction（E 键交互入口），避免场景/预制体漏挂导致按 E 无反应。
+        /// 同时把相机引用补绑到 PlayerInteraction.viewCamera。
+        /// </summary>
+        public PlayerInteraction EnsureInteraction()
+        {
+            PlayerInteraction pi = GetComponent<PlayerInteraction>();
+            if (pi == null) pi = gameObject.AddComponent<PlayerInteraction>();
+            if (pi.viewCamera == null && cameraTransform != null)
+                pi.viewCamera = cameraTransform.GetComponent<Camera>();
+            return pi;
         }
 
         private void Start()

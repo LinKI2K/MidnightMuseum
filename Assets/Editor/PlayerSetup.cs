@@ -96,6 +96,11 @@ public static class PlayerSetup
             FirstPersonController ctrl = player.AddComponent<FirstPersonController>();
             ctrl.cameraTransform = camGo.transform;
 
+            PlayerInteraction interaction = player.GetComponent<PlayerInteraction>();
+            if (interaction == null) interaction = player.AddComponent<PlayerInteraction>();
+            interaction.viewCamera = cam;
+            interaction.interactDistance = 2.5f;
+
             EditorSceneManager.MoveGameObjectToScene(player, scene);
             EditorSceneManager.SaveScene(scene, VenueScene);
             EditorPrefs.SetInt(VersionKey, SetupVersion);
@@ -103,7 +108,7 @@ public static class PlayerSetup
             AssetDatabase.Refresh();
 
             Debug.Log("[PlayerSetup] 已在 " + VenueScene + " 创建 Player 胶囊体（位置 "
-                + player.transform.position + "，眼高 1.6m），挂载 CharacterController + FirstPersonController");
+                + player.transform.position + "，眼高 1.6m），挂载 CharacterController + FirstPersonController + PlayerInteraction");
         }
         finally
         {

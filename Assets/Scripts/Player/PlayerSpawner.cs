@@ -74,6 +74,8 @@ namespace MidnightMuseum
                 }
                 Camera cam = fpc.cameraTransform != null ? fpc.cameraTransform.GetComponent<Camera>() : null;
                 if (cam != null) cam.tag = "MainCamera";
+                // 复用场景里已有的 FirstPersonController 时，确保 E 键交互组件与相机引用都存在
+                fpc.EnsureInteraction();
             }
 
             fpc.Teleport(targetPos, rot);
