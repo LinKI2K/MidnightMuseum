@@ -114,9 +114,9 @@ Material:
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.95686275, g: 0.92156863, b: 0.8392157, a: 1}
-    - _Color: {r: 0.95686275, g: 0.92156863, b: 0.8392157, a: 1}
-    - _EmissionColor: {r: 0.76549023, g: 0.7372549, b: 0.6713726, a: 0.8}
+    - _BaseColor: {r: 0.78, g: 0.73, b: 0.61, a: 1}
+    - _Color: {r: 0.78, g: 0.73, b: 0.61, a: 1}
+    - _EmissionColor: {r: 0.26, g: 0.23, b: 0.18, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
 --- !u!114 &4974084422740202847
