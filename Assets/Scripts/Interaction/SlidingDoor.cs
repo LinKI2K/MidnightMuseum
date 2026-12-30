@@ -78,7 +78,7 @@ namespace MidnightMuseum
             if (!isUnlocked)
             {
                 FeedbackUtil.PlayLockedClick();
-                MuseumGameState.RaiseToast(isBackDoor
+                MuseumGameState.RaiseGuidance(isBackDoor
                     ? "后台门锁着：请先拉下左分闸和右分闸（不用收集展品也能拉闸）"
                     : "逃生门未开启：请先到后台拉下总电闸");
                 return;

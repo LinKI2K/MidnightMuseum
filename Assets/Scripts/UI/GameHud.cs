@@ -4,8 +4,10 @@ using UnityEngine.UI;
 namespace MidnightMuseum
 {
     /// <summary>
-    /// 局内 HUD：中心准星、交互提示与 Toast 提示条（倒计时用场景常驻秒表 StopwatchTimerView）。
-    /// 字体与纸质底图由 Editor 脚本从项目 UI 资产自动绑定，CanvasScaler 1920×1080 / Match 0.5。
+    /// 局内 HUD：中心准星（倒计时用场景常驻秒表 StopwatchTimerView）。
+    /// 2026-12-30 按用户要求移除全部文字提示：交互提示（按 E …）与 Toast 文案均不再显示；
+    /// 按 E 交互逻辑保留在 PlayerInteraction，Toast 数据链保留在 MuseumGameState（当前无人渲染，以后补文案从这里接回）。
+    /// CanvasScaler 1920×1080 / Match 0.5。
     /// </summary>
     public class GameHud : MonoBehaviour
     {
@@ -13,44 +15,14 @@ namespace MidnightMuseum
         public Font font;
         public Sprite panelSprite;
 
-        private MuseumGameState _game;
-        private PlayerInteraction _player;
-        private Text _promptText;
-        private GameObject _promptPanel;
-        private Text _toastText;
         private Canvas _canvas;
 
         private void Start()
         {
-            _game = FindObjectOfType<MuseumGameState>();
             BuildHud();
         }
 
-        private void Update()
-        {
-            if (_game == null) _game = FindObjectOfType<MuseumGameState>();
-            if (_player == null) _player = FindObjectOfType<PlayerInteraction>();
-
-            string prompt = _player != null ? _player.CurrentPrompt : null;
-            bool showPrompt = !string.IsNullOrEmpty(prompt);
-            if (_promptPanel != null && _promptPanel.activeSelf != showPrompt)
-                _promptPanel.SetActive(showPrompt);
-            if (showPrompt && _promptText != null)
-                _promptText.text = prompt;
-
-            if (_toastText != null)
-            {
-                string toast = _game != null ? _game.ToastMessage : null;
-                bool showToast = !string.IsNullOrEmpty(toast);
-                if (_toastText.gameObject.activeSelf != showToast)
-                    _toastText.gameObject.SetActive(showToast);
-                if (showToast) _toastText.text = toast;
-            }
-        }
-
-        /// <summary>
-        /// 创建覆盖层：准星 / 交互提示 / Toast。
-        /// </summary>
+        /// <summary>创建覆盖层：中心准星。文字层（PromptPanel / ToastText）已全部移除。</summary>
         private void BuildHud()
         {
             Transform canvasT = transform.Find("HUD_Canvas");
@@ -68,9 +40,7 @@ namespace MidnightMuseum
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
-            Font uiFont = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-            // 3. 屏幕中心准星
+            // 屏幕中心准星（黑底白点）
             GameObject crossBg = new GameObject("CrosshairBg", typeof(RectTransform), typeof(Image));
             crossBg.transform.SetParent(_canvas.transform, false);
             Image cb = crossBg.GetComponent<Image>();
@@ -86,83 +56,6 @@ namespace MidnightMuseum
             cd.raycastTarget = false;
             cd.rectTransform.anchorMin = cd.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             cd.rectTransform.sizeDelta = new Vector2(5f, 5f);
-
-            // 4. 中下：准星交互提示
-            RectTransform promptRt = MakePanel(_canvas.transform, "PromptPanel", panelSprite,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -84f), new Vector2(760f, 86f), new Vector2(0.5f, 1f));
-            _promptPanel = promptRt.gameObject;
-            _promptText = MakeText(promptRt, "PromptText", "按 E …", uiFont, 34, TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.zero, new Color(0.16f, 0.16f, 0.16f));
-            Stretch(_promptText.rectTransform, 16, 8, 16, 8);
-            _promptPanel.SetActive(false);
-
-            // 5. 准星上方：Toast 事件提示
-            GameObject toastGo = new GameObject("ToastText", typeof(RectTransform), typeof(Text), typeof(Outline));
-            toastGo.transform.SetParent(_canvas.transform, false);
-            _toastText = toastGo.GetComponent<Text>();
-            _toastText.font = uiFont;
-            _toastText.fontSize = 32;
-            _toastText.alignment = TextAnchor.MiddleCenter;
-            _toastText.color = new Color(1f, 0.92f, 0.55f, 1f);
-            _toastText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _toastText.verticalOverflow = VerticalWrapMode.Overflow;
-            Outline o = toastGo.GetComponent<Outline>();
-            o.effectColor = new Color(0.1f, 0.1f, 0.1f, 0.95f);
-            o.effectDistance = new Vector2(2f, -2f);
-            _toastText.rectTransform.anchorMin = _toastText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            _toastText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            _toastText.rectTransform.sizeDelta = new Vector2(1300f, 90f);
-            _toastText.rectTransform.anchoredPosition = new Vector2(0f, 76f);
-            _toastText.raycastTarget = false;
-            toastGo.SetActive(false);
-        }
-
-        private static RectTransform MakePanel(Transform parent, string name, Sprite sprite,
-            Vector2 anchor, Vector2 pos, Vector2 size, Vector2 pivot)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            Image img = go.GetComponent<Image>();
-            if (sprite != null) img.sprite = sprite;
-            img.color = sprite != null ? new Color(1f, 1f, 1f, 0.92f) : new Color(0.96f, 0.94f, 0.86f, 0.9f);
-            img.raycastTarget = false;
-            RectTransform rt = img.rectTransform;
-            rt.anchorMin = rt.anchorMax = anchor;
-            rt.pivot = pivot;
-            rt.sizeDelta = size;
-            rt.anchoredPosition = pos;
-            return rt;
-        }
-
-        private static Text MakeText(Transform parent, string name, string content, Font font, int size,
-            TextAnchor align, Vector2 pos, Vector2 sizeDelta, Color color)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Outline));
-            go.transform.SetParent(parent, false);
-            Text t = go.GetComponent<Text>();
-            t.text = content;
-            t.font = font;
-            t.fontSize = size;
-            t.fontStyle = FontStyle.Bold;
-            t.alignment = align;
-            t.color = color;
-            t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            Outline o = go.GetComponent<Outline>();
-            o.effectColor = new Color(1f, 1f, 1f, 0.6f);
-            o.effectDistance = new Vector2(1f, -1f);
-            t.rectTransform.anchoredPosition = pos;
-            if (sizeDelta != Vector2.zero) t.rectTransform.sizeDelta = sizeDelta;
-            return t;
-        }
-
-        private static void Stretch(RectTransform rt, float left, float bottom, float right, float top)
-        {
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(left, bottom);
-            rt.offsetMax = new Vector2(-right, -top);
         }
     }
 }

@@ -107,18 +107,18 @@ namespace MidnightMuseum
                 ApplyEmergencyLighting(true); // 内含 RefreshAllIndicators(true)：三个电闸指示灯全部转绿
                 MainEntranceDoor mainDoor = FindObjectOfType<MainEntranceDoor>();
                 if (mainDoor != null) mainDoor.OpenForEscape(); // 断电过渡 1s 后自动滑开主馆大门并激活保安室结束触发器
-                MuseumGameState.RaiseToast("总闸已拉下：馆内断电转入应急照明，大门正在重新打开！");
+                MuseumGameState.RaiseGuidance("总闸已拉下：馆内断电转入应急照明，大门正在重新打开！");
             }
             else if (bothSubOn)
             {
                 if (backDoor != null) backDoor.UnlockAndOpen();
                 RefreshAllIndicators(false);
-                MuseumGameState.RaiseToast("左、右分闸均已拉下：后台门锁解除，通道打开！");
+                MuseumGameState.RaiseGuidance("左、右分闸均已拉下：后台门锁解除，通道打开！");
             }
             else
             {
                 RefreshAllIndicators(false);
-                MuseumGameState.RaiseToast("分闸已接通（还需拉下另一侧分闸才能解锁后台门）");
+                MuseumGameState.RaiseGuidance("分闸已接通（还需拉下另一侧分闸才能解锁后台门）");
             }
         }
 

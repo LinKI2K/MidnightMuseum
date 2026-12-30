@@ -92,6 +92,18 @@ namespace MidnightMuseum
             if (ToastRequested != null) ToastRequested.Invoke(message);
         }
 
+        /// <summary>
+        /// 引导类 Toast 总开关（门锁/电闸等玩法指引文案）。
+        /// 当前关闭：引导文案影响游玩感，待正式引导设计完成后改为 true 即可整批恢复，无需逐个脚本翻找。
+        /// </summary>
+        public static bool GuidanceToastsEnabled = false;
+
+        /// <summary>引导类提示专用入口：受 GuidanceToastsEnabled 控制；反馈类提示（获得状态/已找回/结算等）请继续用 RaiseToast。</summary>
+        public static void RaiseGuidance(string message)
+        {
+            if (GuidanceToastsEnabled) RaiseToast(message);
+        }
+
         public void ShowToast(string message, float seconds = 3.2f)
         {
             ToastMessage = message;

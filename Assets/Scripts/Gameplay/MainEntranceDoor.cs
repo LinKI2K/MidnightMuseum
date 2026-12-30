@@ -80,7 +80,7 @@ namespace MidnightMuseum
             _anim = StartCoroutine(MovePanels(true));
             yield return _anim;
             State = DoorState.Locked;
-            MuseumGameState.RaiseToast("身后的大门轰然关闭并上锁——先去找分电闸！");
+            MuseumGameState.RaiseGuidance("身后的大门轰然关闭并上锁——先去找分电闸！");
             _closeRoutine = null;
         }
 
@@ -107,7 +107,7 @@ namespace MidnightMuseum
             yield return _anim;
             State = DoorState.OpenForEscape;
             if (exitTrigger != null) exitTrigger.Activate();
-            MuseumGameState.RaiseToast("大门重新打开！快回到保安室结束今晚的行动");
+            MuseumGameState.RaiseGuidance("大门重新打开！快回到保安室结束今晚的行动");
         }
 
         private IEnumerator MovePanels(bool toClosed)

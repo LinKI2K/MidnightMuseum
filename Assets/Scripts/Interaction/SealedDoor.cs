@@ -22,7 +22,7 @@ namespace MidnightMuseum
         public void Interact()
         {
             FeedbackUtil.PlayLockedClick();
-            MuseumGameState.RaiseToast(sealPrompt);
+            MuseumGameState.RaiseGuidance(sealPrompt);
         }
     }
 }
