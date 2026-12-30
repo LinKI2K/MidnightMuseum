@@ -6,6 +6,8 @@ namespace MidnightMuseum
     /// 《午夜跑路博物馆》第一人称角色控制：
     /// WASD 移动 / 空格跳跃 / Shift 加速 / 鼠标环视（灵敏度读取设置面板的 PlayerPrefs）
     /// 依赖 CharacterController 组件处理地面碰撞与滑动。
+    /// v_effects：水平速度改为带加速/减速的惯性模型（由 PlayerEffects 每帧写入倍率），
+    ///            支持「咸鱼跃」跳跃高度倍率、「逆骨」WASD 反转、「打鸡血」滑行惯性。
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class FirstPersonController : MonoBehaviour
@@ -17,6 +19,13 @@ namespace MidnightMuseum
         public float jumpHeight = 1.2f;
         public float groundStickVelocity = -2f;
 
+        [Header("Effects（由 PlayerEffects 每帧写入，勿手改）")]
+        public float accelTime = 0.06f;
+        public float decelTime = 0.08f;
+        public float moveSpeedMultiplier = 1f;
+        public float jumpHeightMultiplier = 1f;
+        public bool invertMoveInput = false;
+
         [Header("Camera")]
         public Transform cameraTransform;
         public float eyeHeight = 1.6f;
@@ -27,6 +36,7 @@ namespace MidnightMuseum
 
         private CharacterController _cc;
         private float _verticalVelocity;
+        private Vector3 _planarVelocity;
         private float _yaw;
         private float _pitch;
         private float _mouseSensitivity = 2f;
@@ -105,21 +115,48 @@ namespace MidnightMuseum
 
         private void UpdateMove()
         {
-            Vector3 input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
+            PlayerEffects fx = PlayerEffects.Instance;
+            if (fx != null)
+            {
+                moveSpeedMultiplier = fx.MoveMul;
+                jumpHeightMultiplier = fx.JumpHeightMul;
+                accelTime = fx.AccelTime;
+                decelTime = fx.DecelTime;
+                invertMoveInput = fx.InvertMove;
+            }
+
+            float ix = Input.GetAxisRaw("Horizontal");
+            float iz = Input.GetAxisRaw("Vertical");
+            if (invertMoveInput)
+            {
+                ix = -ix;
+                iz = -iz;
+            }
+            Vector3 input = new Vector3(ix, 0f, iz);
             if (input.sqrMagnitude > 1f) input.Normalize();
 
             IsRunning = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            float speed = IsRunning ? runSpeed : walkSpeed;
-            Vector3 move = transform.TransformDirection(input) * speed;
+            float speed = (IsRunning ? runSpeed : walkSpeed) * Mathf.Max(0.05f, moveSpeedMultiplier);
+            Vector3 targetVel = transform.TransformDirection(input) * speed;
+
+            // 平时 0.06/0.08s 几乎无感；「打鸡血」后 0.45/0.90s 变成脚底抹油式的滑行惯性
+            bool accelerating = targetVel.sqrMagnitude >= _planarVelocity.sqrMagnitude;
+            float t = accelerating ? Mathf.Max(0.01f, accelTime) : Mathf.Max(0.01f, decelTime);
+            float rate = Mathf.Max(speed, 0.01f) / t;
+            _planarVelocity = Vector3.MoveTowards(_planarVelocity, targetVel, rate * Time.deltaTime);
 
             if (_cc.isGrounded)
             {
                 if (_verticalVelocity < 0f) _verticalVelocity = groundStickVelocity;
                 if (Input.GetButtonDown("Jump"))
-                    _verticalVelocity = Mathf.Sqrt(2f * -gravity * jumpHeight);
+                {
+                    float h = Mathf.Max(0.01f, jumpHeight * Mathf.Max(0.05f, jumpHeightMultiplier));
+                    _verticalVelocity = Mathf.Sqrt(2f * -gravity * h);
+                }
             }
 
             _verticalVelocity += gravity * Time.deltaTime;
+            Vector3 move = _planarVelocity;
             move.y = _verticalVelocity;
             _cc.Move(move * Time.deltaTime);
         }
@@ -135,6 +172,7 @@ namespace MidnightMuseum
             _yaw = yaw;
             _pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
             _verticalVelocity = groundStickVelocity;
+            _planarVelocity = Vector3.zero;
             _ignoreLookTimer = 0.3f;
             if (cameraTransform != null) cameraTransform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }

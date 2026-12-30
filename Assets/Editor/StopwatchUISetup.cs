@@ -42,16 +42,16 @@ public static class StopwatchUISetup
         Transform old = canvasGo.transform.Find("StopwatchTimer");
         if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
 
-        // ---- 根节点：右下角 200×200，StopwatchTimerView 自动找 Dial / Needle ----
+        // ---- 根节点：左上角 550×550，StopwatchTimerView 自动找 Dial / Needle ----
         GameObject root = new GameObject("StopwatchTimer", typeof(RectTransform), typeof(StopwatchTimerView));
         Undo.RegisterCreatedObjectUndo(root, "Create StopwatchTimer");
         RectTransform rt = (RectTransform)root.transform;
         rt.SetParent(canvasGo.transform, false);
-        rt.anchorMin = new Vector2(1f, 0f);
-        rt.anchorMax = new Vector2(1f, 0f);
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(200f, 200f);
-        rt.anchoredPosition = new Vector2(-120f, 130f);
+        rt.sizeDelta = new Vector2(550f, 550f);
+        rt.anchoredPosition = new Vector2(300f, -330f);
         rt.localScale = Vector3.one;
 
         // ---- Dial：拉满四边，表盘贴图，不接收点击 ----
@@ -74,9 +74,9 @@ public static class StopwatchUISetup
         nimg.sprite = handsSprite;
         nimg.raycastTarget = false;
 
-        Debug.Log("[StopwatchUISetup] 常驻秒表 UI 已重建（HUD_Canvas/StopwatchTimer，右下角 200×200）。请 Ctrl+S 保存场景！");
+        Debug.Log("[StopwatchUISetup] 常驻秒表 UI 已重建（HUD_Canvas/StopwatchTimer，左上角 550×550）。请 Ctrl+S 保存场景！");
         EditorUtility.DisplayDialog("重建常驻秒表 UI",
-            "已重建 HUD_Canvas/StopwatchTimer（表盘+指针，默认右下角 200×200）。\n" +
+            "已重建 HUD_Canvas/StopwatchTimer（表盘+指针，默认左上角 550×550）。\n" +
             "StopwatchTimerView 会自动读取 MuseumGameState 剩余时间旋转指针，剩余 30s 内变红闪烁。\n" +
             "所有物体都是场景常驻的，可直接在编辑器里调整。\n\n请立即 Ctrl+S 保存场景！", "好的");
     }

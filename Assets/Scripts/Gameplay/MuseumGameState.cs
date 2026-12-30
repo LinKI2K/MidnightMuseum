@@ -66,6 +66,13 @@ namespace MidnightMuseum
             }
         }
 
+        /// <summary>增减倒计时（「补钙」+15s / 假奶蛋 -5s）。正向最多加到 durationSeconds+15；归零后由 Update 正常触发超时。</summary>
+        public void AddTime(float deltaSeconds)
+        {
+            if (TimerExpired || HasEnded) return;
+            TimeRemaining = Mathf.Clamp(TimeRemaining + deltaSeconds, 0f, durationSeconds + 15f);
+        }
+
         private void OnExhibitPicked(ExhibitPickup pickup)
         {
             CollectedCount = Mathf.Min(totalExhibits, CollectedCount + 1);
@@ -99,13 +106,16 @@ namespace MidnightMuseum
             ShowToast(string.Format("你逃出来了！本局找回展品 {0}/{1}——今晚到此为止（游戏结束）", CollectedCount, totalExhibits), 10f);
         }
 
-        /// <summary>重置展品、电闸、门、灯光与计时（供后续暂停/结算重开按钮调用）。</summary>
+        /// <summary>重置展品、电闸、门、灯光、拾取效果、假奶蛋与计时（供后续暂停/结算重开按钮调用）。</summary>
+        [ContextMenu("ResetAll（调试）")]
         public void ResetAll()
         {
             foreach (ExhibitPickup p in FindObjectsOfType<ExhibitPickup>(true)) p.ResetPickup();
             foreach (PowerSwitch sw in FindObjectsOfType<PowerSwitch>(true)) sw.ResetSwitch();
             foreach (SlidingDoor d in FindObjectsOfType<SlidingDoor>(true)) d.ResetDoor();
             foreach (MainEntranceDoor d in FindObjectsOfType<MainEntranceDoor>(true)) d.ResetDoor();
+            PlayerEffects.ResetIfAny();
+            FakeNaiDanSpawner.ResetAll();
             HasEnded = false;
             TimeRemaining = durationSeconds;
             TimerExpired = false;
