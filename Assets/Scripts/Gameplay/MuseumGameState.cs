@@ -61,7 +61,7 @@ namespace MidnightMuseum
                 {
                     TimeRemaining = 0f;
                     TimerExpired = true;
-                    ShowToast(string.Format("闭馆警报响起！{0} 秒时间到（结算面板下一步接入）", Mathf.RoundToInt(durationSeconds)));
+                    EndGame(); // 超时直接进入结算纸条（黑幕 → 纸条 → 盖章，与回保安室同一流程）
                 }
             }
         }

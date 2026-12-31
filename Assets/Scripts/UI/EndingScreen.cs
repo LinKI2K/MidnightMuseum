@@ -16,7 +16,7 @@ namespace MidnightMuseum
     }
 
     /// <summary>
-    /// 结算纸条（玩家回到保安室、MuseumGameState.EndGame 后自动播放）：
+    /// 结算纸条（玩家回到保安室，或 120s 倒计时归零超时，MuseumGameState.EndGame 后自动播放）：
     ///   1) 冻结玩家、隐藏 HUD/秒表/鸡叫，显示鼠标；
     ///   2) 全屏缓缓变暗（1.6s）；
     ///   3) 一张值班鉴定纸条落下（白纸纹理 + 标题 Logo + 找回展品数 + 完成用时 + 6 个展品图标（未找回的变暗）+ 评语）；
@@ -53,6 +53,7 @@ namespace MidnightMuseum
         private const float ButtonDuration = 0.30f;
 
         private const int ExhibitTotal = 6;
+        private const string TimeoutComment = "什么都没有完成，在博物馆被关了一夜。";
         private const float PaperWidth = 880f;
         private const float PaperHeight = 660f;
         private const float FadeAlpha = 0.94f;
@@ -91,6 +92,7 @@ namespace MidnightMuseum
         private bool _loading;
         private float _t;
         private bool _stampPlayed;
+        private bool _timedOut;
 
         private EndingGrade _grade;
         private int _collected;
@@ -137,6 +139,7 @@ namespace MidnightMuseum
             _collected = Mathf.Clamp(gs.CollectedCount, 0, ExhibitTotal);
             float remain = Mathf.Clamp(gs.TimeRemaining, 0f, _totalDuration + 8f);
             bool expired = gs.TimerExpired || remain <= 0.01f;
+            _timedOut = expired;
             _elapsed = expired ? _totalDuration : Mathf.Clamp(_totalDuration - Mathf.Min(remain, _totalDuration), 0f, _totalDuration);
             _grade = EvaluateGrade(_collected, _elapsed, expired);
 
@@ -183,15 +186,16 @@ namespace MidnightMuseum
         // ---------------- 评级 ----------------
         /// <summary>
         /// 规则（先看找回件数，再看用时；倒计时归零算超时，120s 一局）：
+        ///   超时：一律「路边一条」，评语固定为「什么都没有完成，在博物馆被关了一夜。」
         ///   优秀员工：6 件且 ≤80s；或 5 件且 ≤55s
         ///   一般表现：6 件（>80s）、4~5 件（未达优秀）、3 件且 ≤50s
-        ///   上班摸鱼：2~3 件（未达一般）、1 件且 ≤50s；超时但找回 ≥2 件
-        ///   路边一条：0 件；1 件且 >50s；超时且找回 ≤1 件
+        ///   上班摸鱼：2 件；3 件（>50s）；1 件且 ≤50s
+        ///   路边一条：0 件；1 件且 >50s
         /// </summary>
         public static EndingGrade EvaluateGrade(int collected, float elapsedSeconds, bool timerExpired)
         {
             if (timerExpired)
-                return collected >= 2 ? EndingGrade.Slacker : EndingGrade.Trash;
+                return EndingGrade.Trash;
 
             if (collected >= ExhibitTotal)
                 return elapsedSeconds <= ExcellentSixMaxElapsed ? EndingGrade.Excellent : EndingGrade.Normal;
@@ -366,7 +370,7 @@ namespace MidnightMuseum
 
             // 3c) 分隔线 + 评语
             CreateDivider(contentRt, "DividerMid", new Vector2(0f, -88f), new Vector2(720f, 2f), 0.22f);
-            RectTransform commentRt = CreateText(contentRt, "Comment", GradeComment(_grade), 38, InkSoft,
+            RectTransform commentRt = CreateText(contentRt, "Comment", _timedOut ? TimeoutComment : GradeComment(_grade), 38, InkSoft,
                 new Vector2(0f, -144f), new Vector2(810f, 58f), TextAnchor.MiddleCenter);
             Text comment = commentRt.GetComponent<Text>();
             comment.horizontalOverflow = HorizontalWrapMode.Wrap;
