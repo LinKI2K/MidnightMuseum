@@ -90,15 +90,18 @@ namespace MidnightMuseum
                     HasXianYuYue = true;
                     MoveMul *= XianYuSlowMul;
                     JumpHeightMul *= XianYuJumpHeightMul;
+                    MemeSfx.Play(MemeSfx.Amagi, 0.85f);
                     MuseumGameState.RaiseToast("获得状态「咸鱼跃」：移速 ×0.6，但能跳 3 米高");
                     break;
                 case 2:
                     HasNiGu = true;
+                    MemeSfx.Play(MemeSfx.Mambo, 0.85f);
                     MuseumGameState.RaiseToast("获得状态「逆骨」：WASD 前后左右全部反转（鼠标正常）");
                     break;
                 case 3:
                     HasDuanWang = true;
                     EerieOverlay.SetActive(true);
+                    MemeSfx.Play(MemeSfx.DolphinZombie, 0.70f);
                     MuseumGameState.RaiseToast("获得状态「断网」：画面陷入阴间滤镜，还伴随断裂花屏");
                     break;
                 case 4:
@@ -112,6 +115,7 @@ namespace MidnightMuseum
                     MoveMul *= NuggetSpeedMul;
                     AccelTime = NuggetAccelTime;
                     DecelTime = NuggetDecelTime;
+                    MemeSfx.Play(MemeSfx.Cheer, 0.85f);
                     MuseumGameState.RaiseToast("获得状态「打鸡血」：移速 ×1.7，但脚底抹油刹不住");
                     break;
                 case 6:

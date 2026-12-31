@@ -548,13 +548,24 @@ namespace MidnightMuseum
 
         private void PlayStampSound()
         {
+            // 搞怪盖章音（Resources/Audio/Meme/）；素材缺失时回退到原合成音
             switch (_grade)
             {
                 case EndingGrade.Excellent:
+                    if (MemeSfx.Play(MemeSfx.KidsCheer, 0.90f)) break;
                     FeedbackUtil.PlayChime(6);
                     FeedbackUtil.PlayChime(4);
                     break;
+                case EndingGrade.Normal:
+                    if (MemeSfx.Play(MemeSfx.CheerShort, 0.85f)) break;
+                    FeedbackUtil.PlayLockedClick();
+                    break;
+                case EndingGrade.Slacker:
+                    if (MemeSfx.Play(MemeSfx.Laugh, 1.00f)) break;
+                    FeedbackUtil.PlayLockedClick();
+                    break;
                 case EndingGrade.Trash:
+                    if (MemeSfx.Play(MemeSfx.LaughSlow, 0.90f)) break;
                     FeedbackUtil.PlayBuzz();
                     break;
                 default:

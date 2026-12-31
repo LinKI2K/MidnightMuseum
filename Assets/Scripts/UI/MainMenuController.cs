@@ -88,7 +88,7 @@ namespace MidnightMuseum
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 ResetCursorIdle();
-                ClosePanels();
+                OnClosePanel();
             }
         }
 
@@ -131,6 +131,7 @@ namespace MidnightMuseum
 
         public void SetPaperHover(bool hover)
         {
+            if (hover && !_paperHover) MenuAudio.Instance?.PlayPaperHover();
             _paperHover = hover;
             if (hover) ResetCursorIdle();
             ApplyCursor(hover);
@@ -145,6 +146,8 @@ namespace MidnightMuseum
         public void OnStartGame()
         {
             ResetCursorIdle();
+            MenuAudio.Instance?.PlayStartStamp();
+            MenuAudio.Instance?.BeginRadioOff();
 
             // 每次点击开始游戏：先在主菜单弹出交接便签，点便签上的「接班」按钮后才跳转 GameScene
             IntroNote note = FindObjectOfType<IntroNote>();
@@ -171,6 +174,8 @@ namespace MidnightMuseum
         public void OnOpenGallery()
         {
             ResetCursorIdle();
+            MenuAudio.Instance?.PlayFolderOpen();
+            MenuAudio.Instance?.SetPanelOpen(true);
             SetMenuHiddenForPanel(true);
             if (panelSettings != null) panelSettings.SetActive(false);
             if (panelGallery != null) panelGallery.SetActive(true);
@@ -179,6 +184,8 @@ namespace MidnightMuseum
         public void OnOpenSettings()
         {
             ResetCursorIdle();
+            MenuAudio.Instance?.PlayPunchClock();
+            MenuAudio.Instance?.SetPanelOpen(true);
             SetMenuHiddenForPanel(true);
             if (panelGallery != null) panelGallery.SetActive(false);
             LoadSettings();
@@ -187,12 +194,20 @@ namespace MidnightMuseum
 
         public void OnClosePanel()
         {
+            if (IsPanelOpen()) MenuAudio.Instance?.PlayFolderClose();
             ResetCursorIdle();
             ClosePanels();
         }
 
+        private bool IsPanelOpen()
+        {
+            return (panelGallery != null && panelGallery.activeSelf)
+                || (panelSettings != null && panelSettings.activeSelf);
+        }
+
         private void ClosePanels()
         {
+            MenuAudio.Instance?.SetPanelOpen(false);
             if (panelGallery != null) panelGallery.SetActive(false);
             if (panelSettings != null) panelSettings.SetActive(false);
             SetMenuHiddenForPanel(false);
@@ -217,6 +232,7 @@ namespace MidnightMuseum
 
         public void AdjustVolume(float delta)
         {
+            MenuAudio.Instance?.PlayKnob(delta >= 0f ? 1 : -1);
             float v = Mathf.Clamp01(AudioListener.volume + delta);
             AudioListener.volume = v;
             PlayerPrefs.SetFloat(KeyVolume, v);
@@ -227,6 +243,7 @@ namespace MidnightMuseum
 
         public void AdjustSensitivity(float delta)
         {
+            MenuAudio.Instance?.PlayKnob(delta >= 0f ? 1 : -1);
             SetSensitivityValue(PlayerPrefs.GetFloat(KeySensitivity, 2f) + delta);
             RefreshLabels();
             ResetCursorIdle();

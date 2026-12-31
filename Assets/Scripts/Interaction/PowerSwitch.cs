@@ -105,6 +105,7 @@ namespace MidnightMuseum
             if (isMainBreaker)
             {
                 ApplyEmergencyLighting(true); // 内含 RefreshAllIndicators(true)：三个电闸指示灯全部转绿
+                MemeSfx.Play(MemeSfx.Boom, 0.70f, 0.15f); // 断电瞬间的搞怪爆炸声：晚 0.15s 叠在拉闸嗡鸣后
                 MainEntranceDoor mainDoor = FindObjectOfType<MainEntranceDoor>();
                 if (mainDoor != null) mainDoor.OpenForEscape(); // 断电过渡 1s 后自动滑开主馆大门并激活保安室结束触发器
                 MuseumGameState.RaiseGuidance("总闸已拉下：馆内断电转入应急照明，大门正在重新打开！");

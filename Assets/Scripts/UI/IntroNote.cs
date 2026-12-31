@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -117,10 +118,31 @@ namespace MidnightMuseum
             if (_confirmButton != null && !_confirmButton.Interactive) return;
 
             _confirmed = true;
-            FeedbackUtil.PlayLockedClick();
+            _buttonGroup.interactable = false;
+            _buttonGroup.blocksRaycasts = false;
+            if (_confirmButton != null) _confirmButton.Interactive = false;
+
+            // 红章「咚」先落地，再留 0.24 秒让声音走完才切进 GameScene
+            if (MenuAudio.Instance != null) MenuAudio.Instance.PlayConfirmStamp();
+            else FeedbackUtil.PlayLockedClick();
 
             Action cb = _onConfirm;
             _onConfirm = null;
+            if (cb != null)
+            {
+                if (isActiveAndEnabled) StartCoroutine(InvokeAfter(0.24f, cb));
+                else cb.Invoke();
+            }
+        }
+
+        private static IEnumerator InvokeAfter(float delay, Action cb)
+        {
+            float t = 0f;
+            while (t < delay)
+            {
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
             if (cb != null) cb.Invoke();
         }
 

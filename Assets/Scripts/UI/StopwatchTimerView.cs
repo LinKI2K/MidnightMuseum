@@ -35,10 +35,12 @@ namespace MidnightMuseum
 
         private MuseumGameState _game;
         private Color _needleBaseColor = Color.white;
+        private Vector3 _rootBaseScale = Vector3.one;
 
         private void Awake()
         {
             ResolveRefs();
+            if (rootRt != null) _rootBaseScale = rootRt.localScale;
         }
 
         /// <summary>补齐引用：Inspector 里没拖的话就按名字找子物体。</summary>
@@ -95,7 +97,7 @@ namespace MidnightMuseum
             if (rootRt != null)
             {
                 float s = warn ? 1f + 0.03f * Mathf.Sin(Time.time * 7f) : 1f;
-                rootRt.localScale = new Vector3(s, s, 1f);
+                rootRt.localScale = new Vector3(_rootBaseScale.x * s, _rootBaseScale.y * s, _rootBaseScale.z);
             }
         }
     }
