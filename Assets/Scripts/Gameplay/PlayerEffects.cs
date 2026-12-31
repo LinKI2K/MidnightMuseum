@@ -12,7 +12,7 @@ namespace MidnightMuseum
     ///   03 路由器   → 断网：全屏阴间滤镜 + 断裂花屏（不改任何数值）
     ///   04 白羽鸡   → 鸡叫：循环播放鸡叫音效（占位合成音，可放素材覆盖）
     ///   05 鸡块     → 打鸡血：移速 ×1.7，起步加速 0.45s / 松手滑行 0.9s
-    ///   06 奶蛋     → 补钙：时间 +15 秒（前厅 3 个假奶蛋由 FakeNaiDanSpawner 放置：拾取只播占位音效 -5 秒，无文字提示）
+    ///   06 奶蛋     → 补钙：时间 +8 秒（前厅 3 个假奶蛋由 FakeNaiDanSpawner 放置：拾取只播占位音效 -5 秒，无文字提示）
     /// 全运行时自举：无需改场景、无需挂组件，进入 GameScene 场景自动生效。
     /// </summary>
     [DefaultExecutionOrder(-40)]
@@ -28,7 +28,7 @@ namespace MidnightMuseum
         public const float NuggetDecelTime = 0.90f;
         public const float BaseAccelTime = 0.06f;
         public const float BaseDecelTime = 0.08f;
-        public const float RealNaiDanBonusSeconds = 15f;
+        public const float RealNaiDanBonusSeconds = 8f;
 
         public bool HasXianYuYue { get; private set; }
         public bool HasNiGu { get; private set; }
@@ -118,7 +118,7 @@ namespace MidnightMuseum
                     HasZhenJiaNaiDan = true;
                     if (MuseumGameState.Instance != null)
                         MuseumGameState.Instance.AddTime(RealNaiDanBonusSeconds);
-                    MuseumGameState.RaiseToast("获得状态「补钙」：时间 +15 秒（真奶蛋）");
+                    MuseumGameState.RaiseToast("获得状态「补钙」：时间 +8 秒（真奶蛋）");
                     break;
             }
         }

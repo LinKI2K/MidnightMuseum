@@ -4,7 +4,7 @@ using UnityEngine;
 namespace MidnightMuseum
 {
     /// <summary>
-    /// 轻量游戏状态：追踪找回展品数、240 秒闭馆倒计时、全局提示 Toast，以及重置入口。
+    /// 轻量游戏状态：追踪找回展品数、120 秒闭馆倒计时、全局提示 Toast，以及重置入口。
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class MuseumGameState : MonoBehaviour
@@ -13,7 +13,7 @@ namespace MidnightMuseum
 
         [Header("Rule Config")]
         public int totalExhibits = 6;
-        public float durationSeconds = 240f;
+        public float durationSeconds = 120f;
 
         public int CollectedCount { get; private set; }
         public float TimeRemaining { get; private set; }
@@ -61,16 +61,16 @@ namespace MidnightMuseum
                 {
                     TimeRemaining = 0f;
                     TimerExpired = true;
-                    ShowToast("闭馆警报响起！240 秒时间到（结算面板下一步接入）");
+                    ShowToast(string.Format("闭馆警报响起！{0} 秒时间到（结算面板下一步接入）", Mathf.RoundToInt(durationSeconds)));
                 }
             }
         }
 
-        /// <summary>增减倒计时（「补钙」+15s / 假奶蛋 -5s）。正向最多加到 durationSeconds+15；归零后由 Update 正常触发超时。</summary>
+        /// <summary>增减倒计时（「补钙」+8s / 假奶蛋 -5s）。正向最多加到 durationSeconds+8；归零后由 Update 正常触发超时。</summary>
         public void AddTime(float deltaSeconds)
         {
             if (TimerExpired || HasEnded) return;
-            TimeRemaining = Mathf.Clamp(TimeRemaining + deltaSeconds, 0f, durationSeconds + 15f);
+            TimeRemaining = Mathf.Clamp(TimeRemaining + deltaSeconds, 0f, durationSeconds + 8f);
         }
 
         private void OnExhibitPicked(ExhibitPickup pickup)

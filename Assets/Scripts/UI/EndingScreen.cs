@@ -36,10 +36,10 @@ namespace MidnightMuseum
         public const string StartSceneName = "MainMenu";
 
         // ---------------- 评级阈值（秒）—— 想改难度只改这里 ----------------
-        private const float ExcellentSixMaxElapsed = 180f;   // 6 件且 ≤180s → 优秀员工
-        private const float ExcellentFiveMaxElapsed = 120f;  // 5 件且 ≤120s → 优秀员工
-        private const float NormalThreeMaxElapsed = 90f;     // 3 件且 ≤90s  → 一般表现
-        private const float SlackerOneMaxElapsed = 90f;      // 1 件且 ≤90s  → 上班摸鱼
+        private const float ExcellentSixMaxElapsed = 80f;    // 6 件且 ≤80s → 优秀员工（120s 一局基准）
+        private const float ExcellentFiveMaxElapsed = 55f;   // 5 件且 ≤55s → 优秀员工
+        private const float NormalThreeMaxElapsed = 50f;     // 3 件且 ≤50s → 一般表现
+        private const float SlackerOneMaxElapsed = 50f;      // 1 件且 ≤50s → 上班摸鱼
 
         // ---------------- 时间轴（秒，unscaled） ----------------
         private const float FadeDuration = 1.60f;
@@ -96,7 +96,7 @@ namespace MidnightMuseum
         private int _collected;
         private int _collectedIconCount;
         private float _elapsed;
-        private float _totalDuration = 240f;
+        private float _totalDuration = 120f;
         private bool[] _got = new bool[ExhibitTotal + 1];
 
         private Font _font;
@@ -135,7 +135,7 @@ namespace MidnightMuseum
 
             _totalDuration = Mathf.Max(1f, gs.durationSeconds);
             _collected = Mathf.Clamp(gs.CollectedCount, 0, ExhibitTotal);
-            float remain = Mathf.Clamp(gs.TimeRemaining, 0f, _totalDuration + 15f);
+            float remain = Mathf.Clamp(gs.TimeRemaining, 0f, _totalDuration + 8f);
             bool expired = gs.TimerExpired || remain <= 0.01f;
             _elapsed = expired ? _totalDuration : Mathf.Clamp(_totalDuration - Mathf.Min(remain, _totalDuration), 0f, _totalDuration);
             _grade = EvaluateGrade(_collected, _elapsed, expired);
@@ -182,11 +182,11 @@ namespace MidnightMuseum
 
         // ---------------- 评级 ----------------
         /// <summary>
-        /// 规则（先看找回件数，再看用时；倒计时归零算超时）：
-        ///   优秀员工：6 件且 ≤180s；或 5 件且 ≤120s
-        ///   一般表现：6 件（>180s）、4~5 件（未达优秀）、3 件且 ≤90s
-        ///   上班摸鱼：2~3 件（未达一般）、1 件且 ≤90s；超时但找回 ≥2 件
-        ///   路边一条：0 件；1 件且 >90s；超时且找回 ≤1 件
+        /// 规则（先看找回件数，再看用时；倒计时归零算超时，120s 一局）：
+        ///   优秀员工：6 件且 ≤80s；或 5 件且 ≤55s
+        ///   一般表现：6 件（>80s）、4~5 件（未达优秀）、3 件且 ≤50s
+        ///   上班摸鱼：2~3 件（未达一般）、1 件且 ≤50s；超时但找回 ≥2 件
+        ///   路边一条：0 件；1 件且 >50s；超时且找回 ≤1 件
         /// </summary>
         public static EndingGrade EvaluateGrade(int collected, float elapsedSeconds, bool timerExpired)
         {
