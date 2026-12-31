@@ -36,6 +36,6 @@ Material:
     - _UseNormals: 1
     m_Colors:
     - _LineColor: {r: 0.165, g: 0.137, b: 0.125, a: 0.85}
-    - _MM_TexelSize: {r: 0.0011820331, g: 0.0021008404, b: 846, a: 476}
+    - _MM_TexelSize: {r: 0.0009363296, g: 0.002617801, b: 1068, a: 382}
     - _ShadowTint: {r: 0.141, g: 0.196, b: 0.29, a: 1}
   m_BuildTextureStacks: []

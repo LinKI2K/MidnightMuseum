@@ -423,21 +423,7 @@ namespace MidnightMuseum
             RectTransform btnTextRt = CreateText(btnRt, "Text", "返回值班台", 40, InkColor,
                 new Vector2(0f, 0f), new Vector2(340f, 84f), TextAnchor.MiddleCenter);
             btnTextRt.GetComponent<Text>().raycastTarget = false;
-
-            // 6) 按钮下方小提示
-            RectTransform hintRt = CreateText(root, "Hint", "点击按钮或按 Enter 返回开始界面", 24, new Color(0.86f, 0.84f, 0.78f, 0.72f),
-                new Vector2(0f, -502f), new Vector2(520f, 34f), TextAnchor.MiddleCenter);
-            hintRt.GetComponent<Text>().raycastTarget = false;
-            hintRt.gameObject.name = "Hint_Text";
-            hintRt.SetParent(btnRt.parent, false);
-            // 提示跟随按钮一起淡入：挂到按钮 CanvasGroup 不可行（不同父），改为稍后随按钮透明度手动控制
-            _hintGroup = hintRt.gameObject.AddComponent<CanvasGroup>();
-            _hintGroup.alpha = 0f;
-            _hintGroup.blocksRaycasts = false;
-            _hintGroup.interactable = false;
         }
-
-        private CanvasGroup _hintGroup;
 
         private void EnsureEventSystem()
         {
@@ -550,7 +536,6 @@ namespace MidnightMuseum
                 _button.group.blocksRaycasts = b >= 1f;
                 _button.gameObject.transform.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, be) * _button.HoverScale;
             }
-            if (_hintGroup != null) _hintGroup.alpha = be * 0.9f;
             if (b >= 1f && !_canClick) _canClick = true;
 
             // 6) 纸条轻微呼吸（进场完成后）

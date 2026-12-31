@@ -145,7 +145,27 @@ namespace MidnightMuseum
         public void OnStartGame()
         {
             ResetCursorIdle();
+
+            // 每次点击开始游戏：先在主菜单弹出交接便签，点便签上的「接班」按钮后才跳转 GameScene
+            IntroNote note = FindObjectOfType<IntroNote>();
+            if (note != null)
+            {
+                note.Show(LoadVenueScene);
+                return;
+            }
+
+            LoadVenueScene();
+        }
+
+        private void LoadVenueScene()
+        {
             SceneManager.LoadScene(VenueScene, LoadSceneMode.Single);
+        }
+
+        /// <summary>供交接便签保持光标可见，避免菜单 3 秒静默自动隐藏。</summary>
+        public void KeepCursorVisible()
+        {
+            ResetCursorIdle();
         }
 
         public void OnOpenGallery()

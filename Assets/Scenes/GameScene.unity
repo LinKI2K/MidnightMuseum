@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 3
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: b2e8f4a19c3d4e5f8a6b0c7d2e9f1357, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0, g: 0, b: 0, a: 1}
+  m_IndirectSpecularColor: {r: 0.013037536, g: 0.020533552, b: 0.05090698, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -5396,8 +5396,8 @@ Transform:
   m_GameObject: {fileID: 117239712}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.17, z: 9}
-  m_LocalScale: {x: 0.45, y: 0.3, z: 0.64}
+  m_LocalPosition: {x: 0, y: 3.31, z: 9}
+  m_LocalScale: {x: 1.09647, y: 0.3, z: 0.64}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1210647714}
@@ -5422,7 +5422,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3ecc4d90ab2519b4b940e170aae98ad3, type: 2}
+  - {fileID: 2100000, guid: 425f6e2a1dcfa58449f09bd68c194b97, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -13463,7 +13463,7 @@ Camera:
   m_GameObject: {fileID: 314054498}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 2
+  m_ClearFlags: 1
   m_BackGroundColor: {r: 0.05, g: 0.05, b: 0.07, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -23602,7 +23602,7 @@ Transform:
   m_GameObject: {fileID: 537737665}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -11.2, y: 2.7, z: -23.4}
+  m_LocalPosition: {x: -11.2, y: 2.9, z: -23.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23620,7 +23620,7 @@ Light:
   m_Type: 2
   m_Shape: 0
   m_Color: {r: 1, g: 0.8156863, b: 0.5411765, a: 1}
-  m_Intensity: 1.6
+  m_Intensity: 5.82
   m_Range: 7
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -57180,7 +57180,7 @@ Light:
   serializedVersion: 10
   m_Type: 1
   m_Shape: 0
-  m_Color: {r: 0.7490196, g: 0.84313726, b: 0.91764706, a: 1}
+  m_Color: {r: 0.69, g: 0.8, b: 0.925, a: 1}
   m_Intensity: 0.5
   m_Range: 10
   m_SpotAngle: 30
@@ -62050,7 +62050,7 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
-      objectReference: {fileID: 2100000, guid: 8a749d46ff2b3034eb692166d02ded71, type: 2}
+      objectReference: {fileID: 2100000, guid: d1a09c2d9a285c54fbe9cf396719e446, type: 2}
     - target: {fileID: 6322609489837977056, guid: 78394bb54bef1cb4f8e8dd5ffdb8150f,
         type: 3}
       propertyPath: m_LocalPosition.x
